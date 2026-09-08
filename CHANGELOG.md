@@ -15,6 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Session-backed routes keep the existing logout + redirect behavior, and guests were
   already passed through untouched.
 
+## [Unreleased]
+
+### Changed
+
+- Rewrote the README as a usage-first guide: table of contents, quickstart with the error
+  display convention, a "what you get" reference (routes, middleware aliases, events,
+  commands), per-feature how-tos, essential env vars, and a troubleshooting section.
+- `docs/login-flow.md` no longer claims there is no back-channel logout channel — it now
+  points at the `user.signed_out` webhook shipped in 0.2.0.
+
 ## [0.2.0] - 2026-09-08
 
 ### Added

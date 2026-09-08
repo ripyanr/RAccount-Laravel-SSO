@@ -118,7 +118,9 @@ and the PKCE verifier.
 
 There is **no RP-initiated single logout**: logging out of your application does not log the user
 out of RAccount (their SSO session lives in the browser against the RAccount domain, which your
-application cannot touch), and there is no front/back-channel logout channel in this SDK. The
+application cannot touch). The reverse direction does reach you, though: when the user signs out
+at RAccount, the `user.signed_out` webhook delivers it to your application and a listener can end
+the local session — see [webhooks.md](webhooks.md#back-channel-logout-usersigned_out). The
 security trade-offs, and the `middleware.enforce_status` + webhooks pattern for immediate local
 kill-off, are discussed in [security.md](security.md#session--token-lifetime).
 
