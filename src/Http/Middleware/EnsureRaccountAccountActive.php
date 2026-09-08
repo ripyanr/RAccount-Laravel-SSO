@@ -3,6 +3,7 @@
 namespace Raccount\Sso\Http\Middleware;
 
 use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,6 +31,17 @@ class EnsureRaccountAccountActive
         }
 
         Auth::logout();
+
+        // A stateless request (API route outside the web group) has no session
+        // store: nothing to invalidate and no login page to redirect a
+        // non-browser caller to — reject with 401 instead of crashing.
+        if (! $request->hasSession()) {
+            return new JsonResponse(
+                ['message' => 'Your RAccount identity is suspended or deleted on this application.'],
+                401,
+            );
+        }
+
         $request->session()->invalidate();
         $request->session()->regenerateToken();
         $request->session()->flash(

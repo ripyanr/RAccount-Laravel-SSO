@@ -49,6 +49,22 @@ it('logs out users whose raccount account is not active', function (): void {
     $this->actingAs($user)->get('/protected')->assertRedirect('/login');
 });
 
+it('rejects stateless requests with a non-active account instead of failing on the missing session', function (): void {
+    config()->set('raccount-sso.middleware.enforce_status', true);
+
+    Route::get('/api/protected', fn () => 'ok')->middleware('raccount.active')->name('api.protected');
+
+    $user = User::create(['name' => 'Budi', 'email' => 'budi@example.com']);
+    RaccountAccount::query()->create([
+        'raccount_sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
+        'user_type' => RaccountAccount::morphTypeFor($user),
+        'user_id' => $user->id,
+        'status' => RaccountAccount::STATUS_DELETED,
+    ]);
+
+    $this->actingAs($user)->get('/api/protected')->assertStatus(401);
+});
+
 it('does not enforce status when disabled', function (): void {
     $user = User::create(['name' => 'Budi', 'email' => 'budi@example.com']);
     RaccountAccount::query()->create([
