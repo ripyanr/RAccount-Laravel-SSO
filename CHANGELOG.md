@@ -5,6 +5,16 @@ All notable changes to `raccount/laravel-sso` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `raccount.active` (`EnsureRaccountAccountActive`) no longer crashes with "Session store
+  not set on request" when enforcement triggers on a stateless route (API route outside the
+  `web` group). It logs the user out of the guard and answers `401` instead of redirecting.
+  Session-backed routes keep the existing logout + redirect behavior, and guests were
+  already passed through untouched.
+
 ## [0.2.0] - 2026-09-08
 
 ### Added

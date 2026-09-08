@@ -2,7 +2,7 @@
 
 ## Current version
 
-The current release line is **1.0.0** (`raccount/laravel-sso`). See [CHANGELOG.md](../CHANGELOG.md)
+The current release line is **0.2.0** (`raccount/laravel-sso`). See [CHANGELOG.md](../CHANGELOG.md)
 for the complete, dated history of changes.
 
 ## Upgrade policy

@@ -58,7 +58,9 @@ not minutes — should combine all three layers:
 1. **`raccount.logout`** (revocation) — kills the *token* grant.
 2. **`middleware.enforce_status => true`** with the `raccount.active` middleware — kills the
    *local session* on the user's very next request, because the middleware checks the linked
-   account's status row, not the token.
+   account's status row, not the token. Guests and unlinked local users pass through
+   untouched; on stateless routes (outside the `web` group) the middleware logs the user out
+   of the guard and answers `401` instead of redirecting, since there is no session to kill.
 3. **Webhooks** with the built-in `UpdateAccountStatus` listener — propagates the server-side
    suspension/deletion into that status row without waiting for anyone to log in again.
 
