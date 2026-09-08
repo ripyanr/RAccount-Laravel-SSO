@@ -7,16 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- `raccount.active` (`EnsureRaccountAccountActive`) no longer crashes with "Session store
-  not set on request" when enforcement triggers on a stateless route (API route outside the
-  `web` group). It logs the user out of the guard and answers `401` instead of redirecting.
-  Session-backed routes keep the existing logout + redirect behavior, and guests were
-  already passed through untouched.
-
-## [Unreleased]
-
 ### Changed
 
 - Rewrote the README as a usage-first guide: table of contents, quickstart with the error
@@ -24,6 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   commands), per-feature how-tos, essential env vars, and a troubleshooting section.
 - `docs/login-flow.md` no longer claims there is no back-channel logout channel — it now
   points at the `user.signed_out` webhook shipped in 0.2.0.
+
+### Fixed
+
+- `raccount.active` (`EnsureRaccountAccountActive`) no longer crashes with "Session store
+  not set on request" when enforcement triggers on a stateless route (API route outside the
+  `web` group). It logs the user out of the guard and answers `401` instead of redirecting.
+  Session-backed routes keep the existing logout + redirect behavior, and guests were
+  already passed through untouched.
 
 ## [0.2.0] - 2026-09-08
 
