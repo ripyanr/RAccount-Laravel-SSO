@@ -9,7 +9,7 @@ use Raccount\Sso\Exceptions\AccountLinkageDenied;
 interface UserResolver
 {
     /**
-     * Map a verified RAccount identity onto a local user.
+     * Map a verified Reducates Account identity onto a local user.
      *
      * @throws AccountLinkageDenied
      */

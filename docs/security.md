@@ -45,9 +45,9 @@ database.
 ## Session & token lifetime
 
 **Access tokens remain valid until they expire (~15 minutes) even after the user logs out of the
-RAccount SSO session**, and there is no RP-initiated logout: your application cannot end the
-browser's session against the RAccount domain, and a token issued before logout keeps working
-against RAccount's APIs until its `exp`. `raccount.logout` mitigates this with **best-effort
+Reducates Account SSO session**, and there is no RP-initiated logout: your application cannot end the
+browser's session against the Reducates Account domain, and a token issued before logout keeps working
+against Reducates Account's APIs until its `exp`. `raccount.logout` mitigates this with **best-effort
 revocation** of the stored access and refresh tokens — when the server is reachable, the access
 token dies immediately; when it is not, the local copies are still destroyed and revocation simply
 fails soft.
@@ -65,7 +65,7 @@ not minutes — should combine all three layers:
 Together these close the loop: the webhook flips the status, the middleware enforces it on the
 next request, and the already-issued access token ages out within minutes.
 
-The reverse direction — a user signing out of their RAccount session directly at the SSO
+The reverse direction — a user signing out of their Reducates Account session directly at the SSO
 server — is closed by the `user.signed_out` webhook: the sign-out propagates to your
 application as a signed delivery, so a listener can end the user's local session
 immediately instead of waiting for the access token to age out. See
@@ -73,7 +73,7 @@ immediately instead of waiting for the access token to age out. See
 
 ## Replay & reuse: the `invalid_grant` contract
 
-RAccount rotates the refresh token on every use and revokes the entire family when a rotated
+Reducates Account rotates the refresh token on every use and revokes the entire family when a rotated
 token is presented again. So `invalid_grant` on a refresh means one of: the family was revoked
 (user logged out elsewhere, admin revoked the grant, suspected theft), the token expired, or a
 stolen token was replayed and the family was burned as a result. In every case the correct
@@ -84,7 +84,7 @@ why the HTTP client retries connection errors and 5xx but never 4xx.
 ## No discovery, no JWKS
 
 The package intentionally does not implement `.well-known/openid-configuration` discovery or
-JWKS-based ID-token validation. RAccount's contract for this SDK is server-side validation
+JWKS-based ID-token validation. Reducates Account's contract for this SDK is server-side validation
 instead: the authorization code is exchanged server-to-server (client secret over Basic auth), and
 claims are fetched from `/api/v1/userinfo` with the access token — not decoded from a client-
 verifiable JWT. Token validity questions that would otherwise be answered by local signature

@@ -9,7 +9,7 @@ final class PruneWebhookEventsCommand extends Command
 {
     protected $signature = 'raccount:prune-webhooks {--days=30 : Delete events received more than this many days ago}';
 
-    protected $description = 'Prune processed RAccount webhook events';
+    protected $description = 'Prune processed Reducates Account webhook events';
 
     public function handle(): int
     {

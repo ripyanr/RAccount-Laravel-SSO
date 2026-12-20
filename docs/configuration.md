@@ -25,7 +25,7 @@ settings.
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `server.base_url` | `string` | `https://account.reducates.com` (via `RACCOUNT_SSO_SERVER_URL`) | Base URL of the RAccount server — defaults to the production instance; override for staging or private deployments. Any HTTPS URL is accepted; `http://` only with `APP_ENV=local` + `server.allow_insecure`. An explicitly empty value still throws `ConfigurationInvalid`. |
+| `server.base_url` | `string` | `https://account.reducates.com` (via `RACCOUNT_SSO_SERVER_URL`) | Base URL of the Reducates Account server — defaults to the production instance; override for staging or private deployments. Any HTTPS URL is accepted; `http://` only with `APP_ENV=local` + `server.allow_insecure`. An explicitly empty value still throws `ConfigurationInvalid`. |
 | `server.authorize_path` | `string` | `/oauth/authorize` | Authorization endpoint path. |
 | `server.token_path` | `string` | `/oauth/token` | Token endpoint path (code exchange, refresh, client credentials). |
 | `server.introspect_path` | `string` | `/oauth/introspect` | Token introspection endpoint path. |
@@ -39,7 +39,7 @@ settings.
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `client.id` | `string` | `RACCOUNT_SSO_CLIENT_ID` | OAuth client id issued by the RAccount admin. |
+| `client.id` | `string` | `RACCOUNT_SSO_CLIENT_ID` | OAuth client id issued by the Reducates Account admin. |
 | `client.secret` | `string` | `RACCOUNT_SSO_CLIENT_SECRET` | OAuth client secret (confidential clients only). |
 | `client.redirect_uri` | `string` | `RACCOUNT_SSO_REDIRECT_URI` | The callback URI registered server-side; must match exactly. |
 
@@ -100,8 +100,8 @@ The three routes are: `GET /raccount/redirect` (name `raccount.login`), `GET /ra
 | --- | --- | --- | --- |
 | `user.model` | `class-string` | `RACCOUNT_SSO_USER_MODEL` (`App\Models\User`) | The local user model provisioned/linked by the default resolver. |
 | `user.resolver` | `class-string` | `DefaultUserResolver::class` | Implementation of `Raccount\Sso\Contracts\UserResolver` bound into the container. |
-| `user.require_verified_email` | `bool` | `true` | Reject logins whose RAccount email is not verified. |
-| `user.auto_link_verified_email` | `bool` | `true` | Automatically link an existing local account when the verified RAccount email matches (case-insensitively). Disable to require manual linking. |
+| `user.require_verified_email` | `bool` | `true` | Reject logins whose Reducates Account email is not verified. |
+| `user.auto_link_verified_email` | `bool` | `true` | Automatically link an existing local account when the verified Reducates Account email matches (case-insensitively). Disable to require manual linking. |
 | `user.email_column` | `string` | `email` | Column on `user.model` searched for the email match. |
 | `user.attributes` | `array<string, string>` | `['name' => 'name', 'email' => 'email']` | Map of local column => `UserInfo` property applied when JIT-provisioning a user. |
 
@@ -127,19 +127,19 @@ The three routes are: `GET /raccount/redirect` (name `raccount.login`), `GET /ra
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `middleware.enforce_status` | `bool` | `false` | Toggles the `raccount.active` middleware check. When `false` the middleware is a pass-through; when `true` requests from users whose linked RAccount account is not `active` are logged out and redirected to `redirects.on_error`. There is no env var for this key — set it in `config/raccount-sso.php`. |
+| `middleware.enforce_status` | `bool` | `false` | Toggles the `raccount.active` middleware check. When `false` the middleware is a pass-through; when `true` requests from users whose linked Reducates Account account is not `active` are logged out and redirected to `redirects.on_error`. There is no env var for this key — set it in `config/raccount-sso.php`. |
 
 ### `button_label`
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `button_label` | `string` | `Login with RAccount` | Default label rendered by `<x-raccount::button />` when no `label` prop is given. |
+| `button_label` | `string` | `Login with Reducates Account` | Default label rendered by `<x-raccount::button />` when no `label` prop is given. |
 
 ### `http`
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `http.timeout` | `int` | `10` | Total request timeout in seconds for calls to the RAccount server. |
+| `http.timeout` | `int` | `10` | Total request timeout in seconds for calls to the Reducates Account server. |
 | `http.connect_timeout` | `int` | `10` | Connection timeout in seconds. |
 | `http.attempts` | `int` | `3` | Maximum attempts for connection errors and 5xx responses (jittered backoff between attempts). 4xx responses are never retried. |
 | `http.backoff_ms` | `int` | `200` | Base backoff in milliseconds; scaled by the attempt number plus jitter. |
@@ -147,7 +147,7 @@ The three routes are: `GET /raccount/redirect` (name `raccount.login`), `GET /ra
 ## Database index recommendations
 
 The default resolver searches for an existing local user with
-`WHERE LOWER(email_column) = ?` (lowercased with `mb_strtolower`), because RAccount email linking
+`WHERE LOWER(email_column) = ?` (lowercased with `mb_strtolower`), because Reducates Account email linking
 is case-insensitive. Two index recommendations follow from that:
 
 1. **Functional index on the lowered email.** On large user tables a plain index on `email` cannot

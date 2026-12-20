@@ -1,12 +1,12 @@
 # Webhooks
 
-RAccount pushes user lifecycle changes to your application with signed webhooks. This document
+Reducates Account pushes user lifecycle changes to your application with signed webhooks. This document
 covers the wire format, the delivery/retry contract, how the package verifies and deduplicates
 deliveries, and how to write listeners.
 
 ## Enabling webhooks
 
-1. Ask the RAccount admin to configure a webhook endpoint pointing at your application:
+1. Ask the Reducates Account admin to configure a webhook endpoint pointing at your application:
    `https://your-app.example.com/raccount/webhook`.
 2. Obtain a signing secret and set it in your environment:
 
@@ -131,7 +131,7 @@ on the four status-defining events: `user.created` and `user.reactivated` → `a
 `user.suspended` → `suspended`, `user.deleted` → `deleted`. A `user.updated` delivery
 updates the snapshot only — a profile edit never resurrects an account that was suspended
 or deleted server-side. Rows for unknown subjects are ignored silently. `user.signed_out`
-is deliberately not registered with the built-in listener — ending the RAccount session
+is deliberately not registered with the built-in listener — ending the Reducates Account session
 is not an account-status change, so the `raccount_accounts` row is left untouched; see
 [Back-channel logout](#back-channel-logout-usersigned_out) below. Combined with
 `middleware.enforce_status => true`, this is what turns a server-side suspension into an
@@ -141,7 +141,7 @@ Set `webhooks.listeners_enabled => false` if you want to own status handling ent
 
 ## Back-channel logout (`user.signed_out`)
 
-When a user ends their RAccount session through an explicit sign-out at the SSO server
+When a user ends their Reducates Account session through an explicit sign-out at the SSO server
 (POST /logout there), the server delivers `user.signed_out` so your application can end
 its own local sessions for that user — back-channel logout. Delivery mechanics are
 identical to the other events (same headers, HMAC signature, tolerance window, retry
@@ -234,7 +234,7 @@ The event object gives you `$event->payload->occurredAt`, `->actor`, `->data`, `
 
 Rotate the webhook secret without dropping deliveries:
 
-1. Ask the RAccount admin to generate a **new** secret for your endpoint (they will sign with it
+1. Ask the Reducates Account admin to generate a **new** secret for your endpoint (they will sign with it
    from a known point in time).
 2. In your environment, set the new secret as the primary and demote the current one:
 

@@ -5,7 +5,7 @@ it('renders a link to the sso login route', function (): void {
 
     expect((string) $this->blade('<x-raccount::button />'))
         ->toContain('href="'.route('raccount.login').'"')
-        ->toContain('Login with RAccount');
+        ->toContain('Login with Reducates Account');
 });
 
 it('accepts a custom label and attributes', function (): void {

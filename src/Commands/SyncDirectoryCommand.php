@@ -13,7 +13,7 @@ final class SyncDirectoryCommand extends Command
     protected $signature = 'raccount:directory:sync
                             {--since= : ISO-8601 timestamp; only sync records updated at or after it}';
 
-    protected $description = 'Walk the RAccount directory (M2M) and fire DirectoryUserRetrieved per record';
+    protected $description = 'Walk the Reducates Account directory (M2M) and fire DirectoryUserRetrieved per record';
 
     public function handle(DirectorySyncService $service): int
     {

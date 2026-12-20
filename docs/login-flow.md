@@ -1,12 +1,12 @@
 # Login / logout flow
 
 This document walks through exactly what happens on the wire and in your database when a user logs
-in with RAccount, what can go wrong, and how token refresh works afterwards.
+in with Reducates Account, what can go wrong, and how token refresh works afterwards.
 
 ## Sequence
 
 ```text
-Browser                     Laravel app                          RAccount server
+Browser                     Laravel app                          Reducates Account server
 -------                     ------------                          ---------------
   |  GET /raccount/redirect        |                                     |
   |------------------------------->|                                     |
@@ -46,7 +46,7 @@ Browser                     Laravel app                          RAccount server
 
 | Route | Name | Purpose |
 | --- | --- | --- |
-| `GET /raccount/redirect` | `raccount.login` | Starts the flow. Link your "Login with RAccount" button here (`<x-raccount::button />` does this for you). |
+| `GET /raccount/redirect` | `raccount.login` | Starts the flow. Link your "Login with Reducates Account" button here (`<x-raccount::button />` does this for you). |
 | `GET /raccount/callback` | `raccount.callback` | Handles the authorization server's redirect. |
 | `GET /raccount/logout` | `raccount.logout` | Local logout + best-effort token revocation. Registered only when `routes.logout_enabled` is `true`. |
 
@@ -71,7 +71,7 @@ and the PKCE verifier.
 1. **Redirect.** A 32-byte random hex `state` and a PKCE verifier (64 random bytes, base64url) are
    generated and stored in the session; the user is redirected to `/oauth/authorize` with the S256
    code challenge — the verifier itself never leaves the server.
-2. **Callback, authorization error.** If RAccount redirects back with an `error` query parameter
+2. **Callback, authorization error.** If Reducates Account redirects back with an `error` query parameter
    (for example `error=access_denied` when the user rejected consent, or `access_denied` when an
    admin revoked the client), the callback flashes `error_description` (or `error`) to the
    `raccount-sso.error` session key and redirects to the route named by
@@ -117,7 +117,7 @@ and the PKCE verifier.
 5. Redirects to the `redirects.after_logout` path (`/` by default).
 
 There is **no RP-initiated single logout**: logging out of your application does not log the user
-out of RAccount (their SSO session lives in the browser against the RAccount domain, which your
+out of Reducates Account (their SSO session lives in the browser against the Reducates Account domain, which your
 application cannot touch), and there is no front/back-channel logout channel in this SDK. The
 security trade-offs, and the `middleware.enforce_status` + webhooks pattern for immediate local
 kill-off, are discussed in [security.md](security.md#session--token-lifetime).
@@ -157,7 +157,7 @@ try {
 }
 ```
 
-The `invalid_grant` → **logout + re-login** contract is absolute: RAccount rotates the refresh
+The `invalid_grant` → **logout + re-login** contract is absolute: Reducates Account rotates the refresh
 token on every use and revokes the whole family on reuse, so an `invalid_grant` response is
 permanent for that token lineage. `TokenService::refresh()` already clears the stored tokens
 before rethrowing, so the next login starts clean. See also

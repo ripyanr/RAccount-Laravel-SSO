@@ -1,8 +1,8 @@
 # Directory sync
 
-Directory sync is the machine-to-machine (M2M) channel into the RAccount user directory. Where the
+Directory sync is the machine-to-machine (M2M) channel into the Reducates Account user directory. Where the
 login flow is user-triggered and only touches identities that actually sign in, directory sync
-lets your application enumerate **every** RAccount user on a schedule — for an initial backfill
+lets your application enumerate **every** Reducates Account user on a schedule — for an initial backfill
 before a migration cutover, and for incremental reconciliation afterwards.
 
 ## What it is for
@@ -19,7 +19,7 @@ an event, not a state you can poll, and it arrives as a `user.deleted` webhook (
 ## Prerequisites
 
 1. A **client-credentials client** (separate from, or identical to, your login client — it must be
-   confidential either way) with the `sync:read` scope, issued by the RAccount admin.
+   confidential either way) with the `sync:read` scope, issued by the Reducates Account admin.
 2. Directory enablement in your application:
 
 ```env
@@ -75,7 +75,7 @@ final class UpsertDirectoryUser
     {
         $record = $event->user;
 
-        // $record->sub            stable RAccount id (string)
+        // $record->sub            stable Reducates Account id (string)
         // $record->name           display name
         // $record->email          email address
         // $record->emailVerified  bool

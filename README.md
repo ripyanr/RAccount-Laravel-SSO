@@ -1,9 +1,9 @@
-# raccount/laravel-sso
+# reducates-account/laravel-sso
 
 [![run-tests](https://github.com/ripyanr/RAccount-Laravel-SSO/actions/workflows/run-tests.yml/badge.svg)](https://github.com/ripyanr/RAccount-Laravel-SSO/actions/workflows/run-tests.yml)
 [![Packagist](https://img.shields.io/packagist/v/raccount/laravel-sso.svg)](https://packagist.org/packages/raccount/laravel-sso)
 
-Single Sign-On client SDK for [RAccount](https://account.reducates.com) — the Reducates ecosystem
+Single Sign-On client SDK for [Reducates Account](https://account.reducates.com) — the Reducates ecosystem
 identity provider. Implements the full OAuth 2.0 authorization-code + PKCE flow, refresh-token
 rotation, signed webhooks, and the M2M directory lookup for Laravel 13 applications.
 
@@ -26,12 +26,12 @@ rotation, signed webhooks, and the M2M directory lookup for Laravel 13 applicati
 
 - PHP 8.3+
 - Laravel 13
-- A confidential RAccount client (client id/secret + registered redirect URI)
+- A confidential Reducates Account client (client id/secret + registered redirect URI)
 
 ## Installation
 
 ```bash
-composer require raccount/laravel-sso
+composer require reducates-account/laravel-sso
 php artisan vendor:publish --tag=raccount-sso-config
 php artisan vendor:publish --tag=raccount-sso-migrations
 php artisan migrate
@@ -41,7 +41,7 @@ The service provider and `Raccount` facade are auto-discovered.
 
 ## Quickstart
 
-1. Ask the RAccount admin to register your application (name, logo, redirect URI
+1. Ask the Reducates Account admin to register your application (name, logo, redirect URI
    `https://your-app/raccount/callback`, scopes `profile email`, confidential client).
 2. Configure your environment:
 
@@ -53,7 +53,7 @@ RACCOUNT_SSO_REDIRECT_URI=https://your-app/raccount/callback
 ```
 
 > `RACCOUNT_SSO_SERVER_URL` is **not** hardcoded — `https://account.reducates.com` above is the
-> built-in default. Omit the variable to use it, or point it at whichever RAccount instance
+> built-in default. Omit the variable to use it, or point it at whichever Reducates Account instance
 > serves this deployment (staging or private); any HTTPS base URL works.
 
 3. Add a login button to your login page:
