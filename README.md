@@ -1,5 +1,7 @@
 # reducates-account/laravel-sso
 
+See [the upgrade and release guide](docs/upgrading.md) for the package-name migration.
+
 [![run-tests](https://github.com/ripyanr/RAccount-Laravel-SSO/actions/workflows/run-tests.yml/badge.svg)](https://github.com/ripyanr/RAccount-Laravel-SSO/actions/workflows/run-tests.yml)
 [![Packagist](https://img.shields.io/packagist/v/raccount/laravel-sso.svg)](https://packagist.org/packages/raccount/laravel-sso)
 
