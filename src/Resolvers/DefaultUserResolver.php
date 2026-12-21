@@ -30,7 +30,7 @@ class DefaultUserResolver implements UserResolver
                 } else {
                     if (! $account->isActive()) {
                         throw new AccountLinkageDenied(
-                            "The RAccount identity {$userinfo->sub} is {$account->status} on this application.",
+                            "The Reducates Account identity {$userinfo->sub} is {$account->status} on this application.",
                         );
                     }
 
@@ -42,7 +42,7 @@ class DefaultUserResolver implements UserResolver
 
             if (config('raccount-sso.user.require_verified_email') && $userinfo->emailVerified !== true) {
                 throw new EmailNotVerified(
-                    'The RAccount identity has no verified email address; cannot link or provision an account.',
+                    'The Reducates Account identity has no verified email address; cannot link or provision an account.',
                 );
             }
 
@@ -58,7 +58,7 @@ class DefaultUserResolver implements UserResolver
 
                     if ($userinfo->emailVerified !== true) {
                         throw new AccountLinkageDenied(
-                            "A local account already exists for {$userinfo->email}; the RAccount email address is not verified.",
+                            "A local account already exists for {$userinfo->email}; the Reducates Account email address is not verified.",
                         );
                     }
 

@@ -1,13 +1,13 @@
 # Installation
 
 This guide walks you through installing `raccount/laravel-sso` into a Laravel 13 application and
-registering your application with the RAccount identity provider.
+registering your application with the Reducates Account identity provider.
 
 ## Requirements
 
 - PHP 8.3 or newer
 - Laravel 13
-- A **confidential** RAccount OAuth client (a client id and client secret, with at least one
+- A **confidential** Reducates Account OAuth client (a client id and client secret, with at least one
   registered redirect URI)
 
 ## 1. Install the package
@@ -45,15 +45,15 @@ php artisan migrate
 
 Two tables are created:
 
-- `raccount_accounts` — one row per linked RAccount identity: the morph link to your local user,
+- `raccount_accounts` — one row per linked Reducates Account identity: the morph link to your local user,
   the profile snapshot, the encrypted access/refresh tokens, and the account status
   (`active` / `suspended` / `deleted`).
 - `raccount_webhook_events` — the webhook claim table used for replay protection (event-id
   deduplication) and at-least-once processing.
 
-## 4. Register your application with the RAccount admin
+## 4. Register your application with the Reducates Account admin
 
-Send the following to the administrator of your RAccount instance:
+Send the following to the administrator of your Reducates Account instance:
 
 - **Application name** — shown to users on the consent screen.
 - **Logo** — at least 64×64 pixels, PNG or SVG with a transparent background.
@@ -81,7 +81,7 @@ RACCOUNT_SSO_REDIRECT_URI=https://your-app.example.com/raccount/callback
 ```
 
 `RACCOUNT_SSO_SERVER_URL` defaults to `https://account.reducates.com` — set it only when this
-deployment talks to a different RAccount instance (staging or private). The remaining variables
+deployment talks to a different Reducates Account instance (staging or private). The remaining variables
 are always required and are issued when your client is registered.
 
 Optional variables:
@@ -106,7 +106,7 @@ In your login Blade template:
 ```
 
 The component renders an `<a>` pointing at the package's `raccount.login` route. The label
-defaults to `Login with RAccount` (config `button_label`) and can be overridden per instance via
+defaults to `Login with Reducates Account` (config `button_label`) and can be overridden per instance via
 the `label` prop.
 
 ## 7. Verify the installation
@@ -117,14 +117,14 @@ php artisan raccount:check
 
 The command checks your configuration (server URL is HTTPS, client credentials and redirect URI
 are set), that the callback route is registered, that both package tables exist, that webhook
-secrets are configured when webhooks are enabled, and finally that the RAccount server answers its
+secrets are configured when webhooks are enabled, and finally that the Reducates Account server answers its
 ping endpoint. Every failed check prints a hint about how to fix it. Exit code is non-zero when any
 check fails, so you can wire it into a deploy pipeline or a scheduled health probe.
 
 ## Local development
 
-RAccount requires HTTPS redirect URIs in every non-local environment. For purely local development
-against a loopback RAccount instance you may relax this in two places at once:
+Reducates Account requires HTTPS redirect URIs in every non-local environment. For purely local development
+against a loopback Reducates Account instance you may relax this in two places at once:
 
 ```env
 RACCOUNT_SSO_SERVER_URL=http://localhost:8080
@@ -133,7 +133,7 @@ RACCOUNT_SSO_ALLOW_INSECURE=true
 
 `RACCOUNT_SSO_ALLOW_INSECURE` is **only honored when `APP_ENV=local`** — in any other environment
 the package throws a `ConfigurationInvalid` exception if the server URL is not `https://`. Loopback
-redirect URIs such as `http://127.0.0.1:8000/raccount/callback` are accepted by the RAccount
+redirect URIs such as `http://127.0.0.1:8000/raccount/callback` are accepted by the Reducates Account
 server for development clients only; never register them on a production client.
 
 ## Next steps

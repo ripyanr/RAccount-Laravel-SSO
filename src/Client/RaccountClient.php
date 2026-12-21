@@ -157,7 +157,7 @@ class RaccountClient
         );
 
         if (! $response->successful()) {
-            throw new RequestFailed("RAccount directory request failed (HTTP {$response->status()}).");
+            throw new RequestFailed("Reducates Account directory request failed (HTTP {$response->status()}).");
         }
 
         return DirectoryPage::fromResponse((array) $response->json());
@@ -201,7 +201,7 @@ class RaccountClient
             } catch (ConnectionException $exception) {
                 if ($attemptNumber >= $maxAttempts) {
                     throw new RequestFailed(
-                        'Could not reach the RAccount server: '.$exception->getMessage(),
+                        'Could not reach the Reducates Account server: '.$exception->getMessage(),
                         0,
                         $exception,
                     );
@@ -215,7 +215,7 @@ class RaccountClient
                 $retryAfter = $response->header('Retry-After');
 
                 throw new RateLimited(
-                    'RAccount rate limited the request; back off before retrying.',
+                    'Reducates Account rate limited the request; back off before retrying.',
                     is_numeric($retryAfter) ? (int) $retryAfter : null,
                 );
             }
@@ -225,7 +225,7 @@ class RaccountClient
             }
 
             if ($attemptNumber >= $maxAttempts) {
-                throw new RequestFailed("RAccount server error (HTTP {$response->status()}).");
+                throw new RequestFailed("Reducates Account server error (HTTP {$response->status()}).");
             }
 
             usleep(($backoffMs * $attemptNumber + random_int(0, 50)) * 1000);

@@ -20,15 +20,15 @@ final class WebhookController
     public function __invoke(Request $request): Response
     {
         $rawBody = $request->getContent();
-        $eventId = (string) $request->header('X-RAccount-Event-Id', '');
+        $eventId = (string) $this->header($request, 'Event-Id');
 
         $secrets = array_values(array_filter((array) config('raccount-sso.webhooks.secrets', [])));
         $verifier = new WebhookVerifier($secrets, (int) config('raccount-sso.webhooks.tolerance', 300));
 
         if ($eventId === '' || ! $verifier->verify(
             $rawBody,
-            $request->header('X-RAccount-Signature'),
-            $request->header('X-RAccount-Timestamp'),
+            $this->header($request, 'Signature'),
+            $this->header($request, 'Timestamp'),
         )) {
             // Permanent failure — acknowledge so the server stops retrying,
             // and record enough context to debug from the application log.
@@ -49,7 +49,7 @@ final class WebhookController
             try {
                 $claim = RaccountWebhookEvent::query()->create([
                     'event_id' => $eventId,
-                    'event_type' => (string) $request->header('X-RAccount-Event-Type', ''),
+                    'event_type' => (string) $this->header($request, 'Event-Type'),
                     'payload' => json_decode($rawBody, true),
                     'received_at' => now(),
                 ]);
@@ -58,7 +58,7 @@ final class WebhookController
             }
         }
 
-        $type = (string) $request->header('X-RAccount-Event-Type', '');
+        $type = (string) $this->header($request, 'Event-Type');
         $payload = WebhookPayload::fromArray((array) json_decode($rawBody, true), $eventId, $type);
 
         try {
@@ -79,5 +79,11 @@ final class WebhookController
         }
 
         return new Response('', 200);
+    }
+
+    private function header(Request $request, string $field): ?string
+    {
+        return $request->header('X-Reducates-Account-'.$field)
+            ?? $request->header('X-RAccount-'.$field);
     }
 }

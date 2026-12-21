@@ -7,14 +7,14 @@ return [
 
     /*
     |----------------------------------------------------------------------
-    | RAccount server
+    | Reducates Account server
     |----------------------------------------------------------------------
     */
 
     'server' => [
-        // Defaults to the production RAccount instance; override per deployment
+        // Defaults to the production Reducates Account instance; override per deployment
         // (staging, private) via RACCOUNT_SSO_SERVER_URL.
-        'base_url' => env('RACCOUNT_SSO_SERVER_URL', 'https://account.reducates.com'),
+        'base_url' => env('REDUCATES_ACCOUNT_SSO_SERVER_URL', env('RACCOUNT_SSO_SERVER_URL', 'https://account.reducates.com')),
         'authorize_path' => '/oauth/authorize',
         'token_path' => '/oauth/token',
         'introspect_path' => '/oauth/introspect',
@@ -24,26 +24,26 @@ return [
         'directory_path' => '/api/v1/directory/users',
 
         // Allow plain http outside local environments. Never enable in production.
-        'allow_insecure' => env('RACCOUNT_SSO_ALLOW_INSECURE', false),
+        'allow_insecure' => env('REDUCATES_ACCOUNT_SSO_ALLOW_INSECURE', env('RACCOUNT_SSO_ALLOW_INSECURE', false)),
     ],
 
     /*
     |----------------------------------------------------------------------
-    | OAuth client credentials (issued by the RAccount admin)
+    | OAuth client credentials (issued by the Reducates Account admin)
     |----------------------------------------------------------------------
     */
 
     'client' => [
-        'id' => env('RACCOUNT_SSO_CLIENT_ID'),
-        'secret' => env('RACCOUNT_SSO_CLIENT_SECRET'),
-        'redirect_uri' => env('RACCOUNT_SSO_REDIRECT_URI'),
+        'id' => env('REDUCATES_ACCOUNT_SSO_CLIENT_ID', env('RACCOUNT_SSO_CLIENT_ID')),
+        'secret' => env('REDUCATES_ACCOUNT_SSO_CLIENT_SECRET', env('RACCOUNT_SSO_CLIENT_SECRET')),
+        'redirect_uri' => env('REDUCATES_ACCOUNT_SSO_REDIRECT_URI', env('RACCOUNT_SSO_REDIRECT_URI')),
     ],
 
     // OAuth scopes requested during the authorization code flow.
     'scopes' => ['profile', 'email'],
 
     // Optional `prompt` parameter forwarded to /oauth/authorize (e.g. "consent").
-    'prompt' => env('RACCOUNT_SSO_PROMPT'),
+    'prompt' => env('REDUCATES_ACCOUNT_SSO_PROMPT', env('RACCOUNT_SSO_PROMPT')),
 
     // "optional": SSO routes coexist with local auth.
     // "exclusive": middleware alias `raccount.exclusive` can take over local auth routes.
@@ -75,8 +75,8 @@ return [
 
         // Supports an array so the secret can be rotated without downtime.
         'secrets' => array_filter([
-            env('RACCOUNT_SSO_WEBHOOK_SECRET'),
-            env('RACCOUNT_SSO_WEBHOOK_SECRET_PREVIOUS'),
+            env('REDUCATES_ACCOUNT_SSO_WEBHOOK_SECRET', env('RACCOUNT_SSO_WEBHOOK_SECRET')),
+            env('REDUCATES_ACCOUNT_SSO_WEBHOOK_SECRET_PREVIOUS', env('RACCOUNT_SSO_WEBHOOK_SECRET_PREVIOUS')),
         ]),
 
         // Accepted clock skew for X-RAccount-Timestamp, in seconds.
@@ -93,7 +93,7 @@ return [
     */
 
     'directory' => [
-        'enabled' => env('RACCOUNT_SSO_DIRECTORY_ENABLED', false),
+        'enabled' => env('REDUCATES_ACCOUNT_SSO_DIRECTORY_ENABLED', env('RACCOUNT_SSO_DIRECTORY_ENABLED', false)),
         'scope' => 'sync:read',
         'cache_store' => null,
         'page_limit' => 200,
@@ -106,14 +106,14 @@ return [
     */
 
     'user' => [
-        'model' => env('RACCOUNT_SSO_USER_MODEL', User::class),
+        'model' => env('REDUCATES_ACCOUNT_SSO_USER_MODEL', env('RACCOUNT_SSO_USER_MODEL', User::class)),
         'resolver' => DefaultUserResolver::class,
 
-        // Reject logins whose RAccount email is not verified.
+        // Reject logins whose Reducates Account email is not verified.
         'require_verified_email' => true,
 
         // Automatically link an existing local account when the verified
-        // RAccount email matches. Disable to require manual linking.
+        // Reducates Account email matches. Disable to require manual linking.
         'auto_link_verified_email' => true,
 
         'email_column' => 'email',
@@ -156,7 +156,7 @@ return [
         'enforce_status' => false,
     ],
 
-    'button_label' => 'Login with RAccount',
+    'button_label' => 'Login with Reducates Account',
 
     /*
     |----------------------------------------------------------------------

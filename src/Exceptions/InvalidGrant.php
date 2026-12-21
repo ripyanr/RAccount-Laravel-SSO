@@ -4,7 +4,7 @@ namespace Raccount\Sso\Exceptions;
 
 /**
  * The refresh token (or authorization code) is expired, already used, or its
- * family was revoked. Per the RAccount contract this means: re-authenticate
+ * family was revoked. Per the Reducates Account contract this means: re-authenticate
  * the user. NEVER retry the same grant.
  */
 final class InvalidGrant extends TokenExchangeFailed

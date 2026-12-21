@@ -18,4 +18,4 @@ Steps to reproduce the behavior.
 - PHP version:
 
 **Additional context**
-Logs, config (redact secrets), and the RAccount `X-Request-Id` if a server response was involved.
+Logs, config (redact secrets), and the Reducates Account `X-Request-Id` if a server response was involved.

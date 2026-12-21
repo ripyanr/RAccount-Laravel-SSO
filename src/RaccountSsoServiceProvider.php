@@ -100,23 +100,38 @@ final class RaccountSsoServiceProvider extends ServiceProvider
         }
 
         if (config('raccount-sso.routes.enabled') === true) {
-            Route::middleware((array) config('raccount-sso.routes.middleware', ['web']))
-                ->prefix((string) config('raccount-sso.routes.prefix', 'raccount'))
-                ->group(static function (): void {
-                    Route::get('/redirect', RedirectController::class)->name('raccount.login');
-                    Route::get('/callback', CallbackController::class)->name('raccount.callback');
+            $prefix = (string) config('raccount-sso.routes.prefix', 'raccount');
+            $this->registerLoginRoutes($prefix, 'raccount.');
 
-                    if (config('raccount-sso.routes.logout_enabled') === true) {
-                        Route::get('/logout', LogoutController::class)->name('raccount.logout');
-                    }
-                });
+            if ($prefix === 'raccount') {
+                $this->registerLoginRoutes('reducates-account', 'raccount.reducates-account.');
+            }
         }
 
         if (config('raccount-sso.webhooks.enabled') === true) {
-            Route::post(
-                (string) config('raccount-sso.webhooks.path', 'raccount/webhook'),
-                WebhookController::class,
-            )->middleware((array) config('raccount-sso.webhooks.middleware', ['throttle:60,1']));
+            $path = (string) config('raccount-sso.webhooks.path', 'raccount/webhook');
+            $middleware = (array) config('raccount-sso.webhooks.middleware', ['throttle:60,1']);
+
+            Route::post($path, WebhookController::class)->middleware($middleware);
+
+            if (trim($path, '/') === 'raccount/webhook') {
+                Route::post('reducates-account/webhook', WebhookController::class)->middleware($middleware);
+            }
         }
+    }
+
+    private function registerLoginRoutes(string $prefix, string $namePrefix): void
+    {
+        Route::middleware((array) config('raccount-sso.routes.middleware', ['web']))
+            ->prefix($prefix)
+            ->name($namePrefix)
+            ->group(static function (): void {
+                Route::get('/redirect', RedirectController::class)->name('login');
+                Route::get('/callback', CallbackController::class)->name('callback');
+
+                if (config('raccount-sso.routes.logout_enabled') === true) {
+                    Route::get('/logout', LogoutController::class)->name('logout');
+                }
+            });
     }
 }

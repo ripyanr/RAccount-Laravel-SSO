@@ -19,7 +19,7 @@ class EnsureRaccountAccountActive
             return $next($request);
         }
 
-        // Enforcement is scoped to users who actually have a linked RAccount
+        // Enforcement is scoped to users who actually have a linked Reducates Account
         // identity: mixed-mode applications keep purely local users working.
         $account = RaccountAccount::query()
             ->forUser($user)
@@ -34,7 +34,7 @@ class EnsureRaccountAccountActive
         $request->session()->regenerateToken();
         $request->session()->flash(
             'raccount-sso.error',
-            'Your RAccount identity is suspended or deleted on this application.',
+            'Your Reducates Account identity is suspended or deleted on this application.',
         );
 
         return new RedirectResponse(

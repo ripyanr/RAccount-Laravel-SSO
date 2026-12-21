@@ -1,5 +1,21 @@
 # Upgrading
 
+## Reducates Account package name
+
+The renamed package is `reducates-account/laravel-sso`. The initial release target is `v0.3.0`. The existing PHP namespace, route names, configuration keys, and migrations continue to work in this release.
+
+After the new version is available in Packagist, replace the old Composer requirement with the new one in a single dependency resolution. Verify that the lockfile contains only one of the two SDK packages. Their Laravel providers and PHP autoload namespaces overlap.
+
+```sh
+composer remove raccount/laravel-sso --no-update
+composer require reducates-account/laravel-sso:^0.3 --no-update
+composer update raccount/laravel-sso reducates-account/laravel-sso
+```
+
+Keep the legacy redirect URI registered until sign-in has been verified with the branded route. Preserve the old webhook URL during the retry window. New `REDUCATES_ACCOUNT_SSO_*` environment variables take precedence over their `RACCOUNT_SSO_*` equivalents.
+
+For release preparation, run `composer validate --strict` and `composer test` on the supported PHP runtime. Once the checked release commit is on the SDK repository's default branch, tag it as `v0.3.0` and submit the repository for the new package name in Packagist. Confirm that both the new tag and the previous package's locked release resolve before updating consumers.
+
 ## Current version
 
 The current release line is **1.0.0** (`raccount/laravel-sso`). See [CHANGELOG.md](../CHANGELOG.md)

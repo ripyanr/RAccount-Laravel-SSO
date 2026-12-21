@@ -10,7 +10,7 @@ use Raccount\Sso\Models\RaccountAccount;
 use Raccount\Sso\Models\RaccountWebhookEvent;
 use Raccount\Sso\Tests\Fixtures\User;
 
-function postWebhook(array $body, array $headers = [], ?string $secret = 'whsec_test', ?string $timestamp = null): TestResponse
+function postWebhook(array $body, array $headers = [], ?string $secret = 'whsec_test', ?string $timestamp = null, bool $canonical = false): TestResponse
 {
     config()->set('raccount-sso.webhooks.enabled', true);
     config()->set('raccount-sso.webhooks.secrets', $secret === null ? [] : [$secret]);
@@ -18,17 +18,20 @@ function postWebhook(array $body, array $headers = [], ?string $secret = 'whsec_
     $raw = json_encode($body, JSON_THROW_ON_ERROR);
     $timestamp ??= CarbonImmutable::now('UTC')->toIso8601ZuluString();
 
+    $prefix = $canonical ? 'X-Reducates-Account-' : 'X-RAccount-';
     $server = test()->transformHeadersToServerVars(array_merge([
-        'X-RAccount-Event-Id' => (string) ($body['id'] ?? '01JABCDEFGHJKMNPQRSTVWXYZ'),
-        'X-RAccount-Event-Type' => (string) ($body['type'] ?? 'user.updated'),
-        'X-RAccount-Timestamp' => $timestamp,
-        'X-RAccount-Signature' => 'sha256='.hash_hmac('sha256', $raw, $secret ?? ''),
+        $prefix.'Event-Id' => (string) ($body['id'] ?? '01JABCDEFGHJKMNPQRSTVWXYZ'),
+        $prefix.'Event-Type' => (string) ($body['type'] ?? 'user.updated'),
+        $prefix.'Timestamp' => $timestamp,
+        $prefix.'Signature' => 'sha256='.hash_hmac('sha256', $raw, $secret ?? ''),
     ], $headers));
 
-    return test()->call('POST', 'raccount/webhook', [], [], [], $server, $raw);
+    $path = $canonical ? 'reducates-account/webhook' : 'raccount/webhook';
+
+    return test()->call('POST', $path, [], [], [], $server, $raw);
 }
 
-it('accepts a signed webhook, records it, and dispatches events', function (): void {
+it('accepts a signed webhook, records it, and dispatches events', function (bool $canonical): void {
     Event::fake([WebhookReceived::class, UserUpdated::class]);
 
     postWebhook([
@@ -38,13 +41,13 @@ it('accepts a signed webhook, records it, and dispatches events', function (): v
         'actor' => ['type' => 'user', 'id' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0'],
         'data' => ['sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0', 'name' => 'New Name'],
         'changed' => ['name'],
-    ])->assertOk();
+    ], canonical: $canonical)->assertOk();
 
     Event::assertDispatched(WebhookReceived::class);
     Event::assertDispatched(UserUpdated::class, fn ($event): bool => $event->payload->sub() === '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0');
 
     expect(RaccountWebhookEvent::query()->find('01JABCDEFGHJKMNPQRSTVWXYZ')->processed_at)->not->toBeNull();
-});
+})->with(['legacy' => [false], 'canonical' => [true]]);
 
 it('returns 200 without dispatching when the signature is invalid', function (): void {
     Event::fake([WebhookReceived::class]);
