@@ -1,6 +1,6 @@
 # Octane notes
 
-`raccount/laravel-sso` is written to be safe under Laravel Octane, where a single application
+`reducates-account/sdk` is written to be safe under Laravel Octane, where a single application
 instance serves many requests across long-lived workers and anything process-global leaks between
 tenants of that process. Nothing in this package requires special Octane configuration; this
 document explains *why*, and lists the two things that remain the host application's

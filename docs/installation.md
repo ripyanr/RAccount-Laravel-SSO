@@ -1,6 +1,6 @@
 # Installation
 
-This guide walks you through installing `raccount/laravel-sso` into a Laravel 13 application and
+This guide walks you through installing `reducates-account/sdk` into a Laravel 13 application and
 registering your application with the Reducates Account identity provider.
 
 ## Requirements
@@ -13,7 +13,7 @@ registering your application with the Reducates Account identity provider.
 ## 1. Install the package
 
 ```bash
-composer require raccount/laravel-sso
+composer require reducates-account/sdk
 ```
 
 The service provider (`Raccount\Sso\RaccountSsoServiceProvider`) and the `Raccount` facade are
