@@ -1,9 +1,9 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "reducates-account/laravel-sso",
+    "name": "reducates-account/sdk",
     "description": "Single Sign-On client SDK for Reducates Account - OAuth 2.0 authorization code + PKCE, refresh rotation, webhooks, and directory sync for Laravel applications.",
     "keywords": ["reducates-account", "laravel", "sso", "oauth2", "single-sign-on"],
-    "homepage": "https://github.com/ripyanr/RAccount-Laravel-SSO",
+    "homepage": "https://github.com/ripyanr/reducates-account-sdk-laravel",
     "license": "MIT",
     "authors": [
         {

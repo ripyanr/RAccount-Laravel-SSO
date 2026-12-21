@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for considering to contribute to `raccount/laravel-sso`!
+Thanks for considering to contribute to `reducates-account/sdk`!
 
 ## Setting up locally
 

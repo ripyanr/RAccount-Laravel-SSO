@@ -1,9 +1,9 @@
-# reducates-account/laravel-sso
+# reducates-account/sdk
 
 See [the upgrade and release guide](docs/upgrading.md) for the package-name migration.
 
-[![run-tests](https://github.com/ripyanr/RAccount-Laravel-SSO/actions/workflows/run-tests.yml/badge.svg)](https://github.com/ripyanr/RAccount-Laravel-SSO/actions/workflows/run-tests.yml)
-[![Packagist](https://img.shields.io/packagist/v/raccount/laravel-sso.svg)](https://packagist.org/packages/raccount/laravel-sso)
+[![run-tests](https://github.com/ripyanr/reducates-account-sdk-laravel/actions/workflows/run-tests.yml/badge.svg)](https://github.com/ripyanr/reducates-account-sdk-laravel/actions/workflows/run-tests.yml)
+[![Packagist](https://img.shields.io/packagist/v/reducates-account/sdk.svg)](https://packagist.org/packages/reducates-account/sdk)
 
 Single Sign-On client SDK for [Reducates Account](https://account.reducates.com) — the Reducates ecosystem
 identity provider. Implements the full OAuth 2.0 authorization-code + PKCE flow, refresh-token
@@ -33,7 +33,7 @@ rotation, signed webhooks, and the M2M directory lookup for Laravel 13 applicati
 ## Installation
 
 ```bash
-composer require reducates-account/laravel-sso
+composer require reducates-account/sdk
 php artisan vendor:publish --tag=raccount-sso-config
 php artisan vendor:publish --tag=raccount-sso-migrations
 php artisan migrate
