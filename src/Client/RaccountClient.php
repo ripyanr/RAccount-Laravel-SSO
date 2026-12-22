@@ -91,9 +91,21 @@ class RaccountClient
         return true;
     }
 
-    public function authorizationUrl(string $state, string $codeChallenge, ?string $prompt = null): string
-    {
-        $query = array_filter([
+    /**
+     * @param  array<string, scalar|null>  $extraParams
+     */
+    public function authorizationUrl(
+        string $state,
+        string $codeChallenge,
+        ?string $prompt = null,
+        array $extraParams = [],
+    ): string {
+        $filteredExtra = array_filter(
+            $extraParams,
+            static fn ($value): bool => $value !== null && $value !== '',
+        );
+
+        $core = array_filter([
             'response_type' => 'code',
             'client_id' => $this->clientId(),
             'redirect_uri' => (string) config('raccount-sso.client.redirect_uri'),
@@ -104,7 +116,53 @@ class RaccountClient
             'prompt' => $prompt,
         ], static fn ($value): bool => $value !== null && $value !== '');
 
+        $query = array_merge($filteredExtra, $core);
+
         return $this->url('authorize_path').'?'.http_build_query($query);
+    }
+
+    public function logoutUrl(?string $postLogoutRedirectUri = null, ?int $timestamp = null): string
+    {
+        $clientId = $this->clientId();
+        $clientSecret = $this->clientSecret();
+        $ts = $timestamp ?? time();
+        $postLogout = $postLogoutRedirectUri ?? '';
+
+        $canonical = "logout\n{$clientId}\n{$postLogout}\n{$ts}";
+        $signature = hash_hmac('sha256', $canonical, $clientSecret);
+
+        $query = array_filter([
+            'client_id' => $clientId,
+            'post_logout_redirect_uri' => $postLogout !== '' ? $postLogout : null,
+            'ts' => (string) $ts,
+            'sig' => $signature,
+        ], static fn ($value): bool => $value !== null && $value !== '');
+
+        return $this->url('logout_path', '/oauth/logout').'?'.http_build_query($query);
+    }
+
+    public function accountUrl(string $path = ''): string
+    {
+        if (trim($path) === '') {
+            return $this->url('account_path', '/account');
+        }
+
+        return $this->baseUrl().'/'.ltrim(trim($path), '/');
+    }
+
+    public function securityUrl(): string
+    {
+        return $this->url('security_path', '/account/security');
+    }
+
+    public function dangerUrl(): string
+    {
+        return $this->url('danger_path', '/account/danger');
+    }
+
+    public function forgotPasswordUrl(): string
+    {
+        return $this->url('forgot_password_path', '/forgot-password');
     }
 
     public function exchangeCode(string $code, string $codeVerifier): TokenPair
@@ -239,7 +297,7 @@ class RaccountClient
             ->connectTimeout((int) config('raccount-sso.http.connect_timeout', 10));
     }
 
-    private function url(string $pathConfigKey): string
+    private function baseUrl(): string
     {
         $base = rtrim((string) config('raccount-sso.server.base_url'), '/');
 
@@ -257,7 +315,12 @@ class RaccountClient
             );
         }
 
-        return $base.'/'.ltrim((string) config("raccount-sso.server.{$pathConfigKey}"), '/');
+        return $base;
+    }
+
+    private function url(string $pathConfigKey, string $default = ''): string
+    {
+        return $this->baseUrl().'/'.ltrim((string) config("raccount-sso.server.{$pathConfigKey}", $default), '/');
     }
 
     /**

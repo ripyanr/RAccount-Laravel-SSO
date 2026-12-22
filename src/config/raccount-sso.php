@@ -12,13 +12,17 @@ return [
     */
 
     'server' => [
-        // Defaults to the production Reducates Account instance; override per deployment
-        // (staging, private) via RACCOUNT_SSO_SERVER_URL.
-        'base_url' => env('REDUCATES_ACCOUNT_SSO_SERVER_URL', env('RACCOUNT_SSO_SERVER_URL', 'https://account.reducates.com')),
+        // Required: set per deployment via REDUCATES_ACCOUNT_SSO_SERVER_URL (or legacy RACCOUNT_SSO_SERVER_URL).
+        'base_url' => env('REDUCATES_ACCOUNT_SSO_SERVER_URL', env('RACCOUNT_SSO_SERVER_URL')),
         'authorize_path' => '/oauth/authorize',
         'token_path' => '/oauth/token',
         'introspect_path' => '/oauth/introspect',
         'revoke_path' => '/oauth/revoke',
+        'logout_path' => '/oauth/logout',
+        'account_path' => '/account',
+        'security_path' => '/account/security',
+        'danger_path' => '/account/danger',
+        'forgot_password_path' => '/forgot-password',
         'userinfo_path' => '/api/v1/userinfo',
         'ping_path' => '/api/v1/ping',
         'directory_path' => '/api/v1/directory/users',
@@ -132,7 +136,28 @@ return [
     'redirects' => [
         'after_login' => '/home',
         'after_logout' => '/',
-        'on_error' => 'login',
+        'on_error' => 'raccount.error',
+    ],
+
+    /*
+    |----------------------------------------------------------------------
+    | Global single logout & silent auto-login
+    |----------------------------------------------------------------------
+    */
+
+    'provider_name' => env('REDUCATES_ACCOUNT_SSO_PROVIDER_NAME', 'Reducates Account'),
+
+    'logout' => [
+        'global' => true,
+        'post_logout_redirect_uri' => env('REDUCATES_ACCOUNT_SSO_POST_LOGOUT_REDIRECT_URI'),
+    ],
+
+    'silent' => [
+        'enabled' => env('REDUCATES_ACCOUNT_SSO_SILENT_ENABLED', true),
+        'cooldown_seconds' => (int) env('REDUCATES_ACCOUNT_SSO_SILENT_COOLDOWN', 300),
+        'checked_cookie' => 'raccount_sso_checked',
+        'hint_cookie' => 'raccount_sso_epoch',
+        'except' => [],
     ],
 
     /*

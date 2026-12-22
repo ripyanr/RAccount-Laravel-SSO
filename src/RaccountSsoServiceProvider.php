@@ -2,6 +2,8 @@
 
 namespace Raccount\Sso;
 
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Event;
@@ -20,10 +22,13 @@ use Raccount\Sso\Events\UserReactivated;
 use Raccount\Sso\Events\UserSuspended;
 use Raccount\Sso\Events\UserUpdated;
 use Raccount\Sso\Http\Controllers\CallbackController;
+use Raccount\Sso\Http\Controllers\ErrorController;
 use Raccount\Sso\Http\Controllers\LogoutController;
 use Raccount\Sso\Http\Controllers\RedirectController;
+use Raccount\Sso\Http\Middleware\AttemptSilentSsoLogin;
 use Raccount\Sso\Http\Middleware\EnsureRaccountAccountActive;
 use Raccount\Sso\Http\Middleware\RedirectAuthRoutesToSso;
+use Raccount\Sso\Listeners\RevokeRaccountTokensOnLogout;
 use Raccount\Sso\Listeners\UpdateAccountStatus;
 use Raccount\Sso\Resolvers\DefaultUserResolver;
 use Raccount\Sso\Tokens\TokenService;
@@ -76,21 +81,25 @@ final class RaccountSsoServiceProvider extends ServiceProvider
 
         $this->registerRoutes();
 
+        if (class_exists(EncryptCookies::class)) {
+            EncryptCookies::except(array_values(array_unique(array_filter([
+                (string) config('raccount-sso.silent.checked_cookie', 'raccount_sso_checked'),
+                (string) config('raccount-sso.silent.hint_cookie', 'raccount_sso_epoch'),
+            ]))));
+        }
+
+        Event::listen(Logout::class, RevokeRaccountTokensOnLogout::class);
+
         if (config('raccount-sso.webhooks.enabled') === true && config('raccount-sso.webhooks.listeners_enabled') === true) {
             foreach ([UserCreated::class, UserUpdated::class, UserSuspended::class, UserReactivated::class, UserDeleted::class] as $webhookEvent) {
                 Event::listen($webhookEvent, UpdateAccountStatus::class);
             }
         }
 
-        $this->app->make(Router::class)->aliasMiddleware(
-            'raccount.active',
-            EnsureRaccountAccountActive::class,
-        );
-
-        $this->app->make(Router::class)->aliasMiddleware(
-            'raccount.exclusive',
-            RedirectAuthRoutesToSso::class,
-        );
+        $router = $this->app->make(Router::class);
+        $router->aliasMiddleware('raccount.active', EnsureRaccountAccountActive::class);
+        $router->aliasMiddleware('raccount.exclusive', RedirectAuthRoutesToSso::class);
+        $router->aliasMiddleware('raccount.silent', AttemptSilentSsoLogin::class);
     }
 
     private function registerRoutes(): void
@@ -126,11 +135,14 @@ final class RaccountSsoServiceProvider extends ServiceProvider
             ->prefix($prefix)
             ->name($namePrefix)
             ->group(static function (): void {
-                Route::get('/redirect', RedirectController::class)->name('login');
+                Route::get('/redirect', [RedirectController::class, 'login'])->name('login');
+                Route::get('/register', [RedirectController::class, 'register'])->name('register');
+                Route::get('/silent', [RedirectController::class, 'silent'])->name('silent');
                 Route::get('/callback', CallbackController::class)->name('callback');
+                Route::get('/error', ErrorController::class)->name('error');
 
                 if (config('raccount-sso.routes.logout_enabled') === true) {
-                    Route::get('/logout', LogoutController::class)->name('logout');
+                    Route::post('/logout', LogoutController::class)->name('logout');
                 }
             });
     }

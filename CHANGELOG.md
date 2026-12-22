@@ -1,9 +1,27 @@
 # Changelog
 
-All notable changes to `raccount/laravel-sso` will be documented in this file.
+All notable changes to `reducates-account/sdk` (formerly `raccount/laravel-sso`) will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.5.0] - 2026-12-22
+
+### Added
+
+- Direct registration route (`GET /{prefix}/register`, `raccount.register`) sending `prompt=create`.
+- Silent auto-login route (`GET /{prefix}/silent`, `raccount.silent`) sending `prompt=none&response_mode=query` and clean `login_required` handling in `CallbackController` with a host-only `raccount_sso_checked` cooldown cookie (no error flash).
+- `AttemptSilentSsoLogin` middleware (`raccount.silent`) with bot/API/XHR/Livewire/Inertia/RSC/asset/excluded-path guards and optional `raccount_sso_epoch` instant-recheck booster.
+- Dedicated non-loop error page and route (`GET /{prefix}/error`, `raccount.error`, `raccount::error` view).
+- Signed RP-initiated global single logout (`POST /{prefix}/logout`) and `Raccount::logoutUrl()`, `accountUrl()`, `securityUrl()`, `dangerUrl()`, and `forgotPasswordUrl()` helpers (HMAC-SHA256 canonical signing payload).
+- `RevokeRaccountTokensOnLogout` listener on `Illuminate\Auth\Events\Logout` so Filament and custom logout routes revoke stored OAuth tokens idempotently.
+- `EncryptCookies::except` registration for plain `raccount_sso_checked` and `raccount_sso_epoch` cookies.
+
+### Changed
+
+- Removed hardcoded `https://account.reducates.com` default from `config/raccount-sso.php`; `server.base_url` now defaults to `null` and fails fast with `ConfigurationInvalid` when unconfigured.
+- Changed `redirects.on_error` default to `'raccount.error'` and logout route method from `GET` to `POST`.
+- Updated `RedirectAuthRoutesToSso` to preserve `?next=` on `login` and `register` redirects, send password routes to `Raccount::forgotPasswordUrl()`, and catch `ConfigurationInvalid` by redirecting to `raccount.error`.
 
 ## [0.2.0] - 2026-09-08
 

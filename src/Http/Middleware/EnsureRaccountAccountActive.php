@@ -38,7 +38,7 @@ class EnsureRaccountAccountActive
         );
 
         return new RedirectResponse(
-            route((string) config('raccount-sso.redirects.on_error', 'login')),
+            route((string) config('raccount-sso.redirects.on_error', 'raccount.error')),
         );
     }
 }

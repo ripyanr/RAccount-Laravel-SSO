@@ -10,7 +10,12 @@ use Raccount\Sso\Client\Dto\UserInfo;
 use Raccount\Sso\Client\RaccountClient;
 
 /**
- * @method static string authorizationUrl(string $state, string $codeChallenge, ?string $prompt = null)
+ * @method static string authorizationUrl(string $state, string $codeChallenge, ?string $prompt = null, array<string, scalar|null> $extraParams = [])
+ * @method static string logoutUrl(?string $postLogoutRedirectUri = null, ?int $timestamp = null)
+ * @method static string accountUrl(string $path = '')
+ * @method static string securityUrl()
+ * @method static string dangerUrl()
+ * @method static string forgotPasswordUrl()
  * @method static TokenPair exchangeCode(string $code, string $codeVerifier)
  * @method static TokenPair refresh(string $refreshToken)
  * @method static TokenPair clientCredentialsToken(string $scope)

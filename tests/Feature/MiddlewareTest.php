@@ -46,7 +46,7 @@ it('logs out users whose raccount account is not active', function (): void {
         'status' => RaccountAccount::STATUS_SUSPENDED,
     ]);
 
-    $this->actingAs($user)->get('/protected')->assertRedirect('/login');
+    $this->actingAs($user)->get('/protected')->assertRedirect(route('raccount.error'));
 });
 
 it('does not enforce status when disabled', function (): void {
@@ -62,14 +62,47 @@ it('does not enforce status when disabled', function (): void {
 });
 
 it('redirects guests away from local auth routes in exclusive mode', function (): void {
-    Route::get('/register', fn () => 'register')->name('register');
+    config()->set('raccount-sso.exclusive.routes', [
+        'login',
+        'register',
+        'password.request',
+        'password.reset',
+        'password.email',
+        'password.update',
+    ]);
+
     Route::middleware('raccount.exclusive')->group(static function (): void {
         Route::get('/login', fn () => 'login')->name('login');
         Route::get('/register', fn () => 'register')->name('register');
+        Route::get('/forgot-password', fn () => 'forgot')->name('password.request');
+        Route::get('/reset-password/{token}', fn () => 'reset')->name('password.reset');
+        Route::post('/forgot-password', fn () => 'email')->name('password.email');
+        Route::post('/reset-password', fn () => 'update')->name('password.update');
     });
 
     $this->get('/login')->assertRedirect(route('raccount.login'));
-    $this->get('/register')->assertRedirect(route('raccount.login'));
+    $this->get('/login?next='.urlencode('/workspace/projects'))
+        ->assertRedirect(route('raccount.login', ['next' => '/workspace/projects']));
+    $this->get('/register')->assertRedirect(route('raccount.register'));
+    $this->get('/register?next='.urlencode('/onboarding'))
+        ->assertRedirect(route('raccount.register', ['next' => '/onboarding']));
+    $this->get('/forgot-password')->assertRedirect('https://account.test/forgot-password');
+    $this->get('/reset-password/tok')->assertRedirect('https://account.test/forgot-password');
+    $this->post('/forgot-password')->assertRedirect('https://account.test/forgot-password');
+    $this->post('/reset-password')->assertRedirect('https://account.test/forgot-password');
+});
+
+it('redirects password routes to raccount.error when base url is unconfigured', function (): void {
+    config()->set('raccount-sso.server.base_url', null);
+    config()->set('raccount-sso.exclusive.routes', ['password.request']);
+
+    Route::middleware(['web', 'raccount.exclusive'])->group(static function (): void {
+        Route::get('/forgot-password', fn () => 'forgot')->name('password.request');
+    });
+
+    $this->get('/forgot-password')
+        ->assertRedirect(route('raccount.error'))
+        ->assertSessionHas('raccount-sso.error');
 });
 
 it('leaves authenticated users on local auth routes in exclusive mode', function (): void {

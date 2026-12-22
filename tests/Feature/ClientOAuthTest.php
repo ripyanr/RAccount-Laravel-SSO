@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Http;
 use Raccount\Sso\Client\RaccountClient;
+use Raccount\Sso\Exceptions\ConfigurationInvalid;
 use Raccount\Sso\Exceptions\InvalidGrant;
 use Raccount\Sso\Exceptions\TokenExchangeFailed;
 use Raccount\Sso\Facades\Raccount;
@@ -29,6 +30,76 @@ it('includes the prompt parameter when configured', function (): void {
 
     expect($url)->toContain('prompt=consent');
 });
+
+it('merges extra authorization params without overriding core params', function (): void {
+    $url = app(RaccountClient::class)->authorizationUrl('state-1', 'challenge-1', 'none', [
+        'response_mode' => 'query',
+        'response_type' => 'token',
+        'client_id' => 'spoofed',
+        'empty' => '',
+        'absent' => null,
+    ]);
+
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+    expect($query['response_mode'])->toBe('query')
+        ->and($query['prompt'])->toBe('none')
+        ->and($query['response_type'])->toBe('code')
+        ->and($query['client_id'])->toBe('11111111-1111-1111-1111-111111111111')
+        ->and($query)->not->toHaveKey('empty')
+        ->and($query)->not->toHaveKey('absent');
+});
+
+it('signs the logout url matching golden vector 1 with a post logout redirect uri', function (): void {
+    config()->set('raccount-sso.client.id', 'client-123');
+    config()->set('raccount-sso.client.secret', 'secret-abc');
+
+    $url = Raccount::logoutUrl('https://app.other-domain.org/', 1700000000);
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+    expect($url)->toStartWith('https://account.test/oauth/logout?')
+        ->and($query)->toBe([
+            'client_id' => 'client-123',
+            'post_logout_redirect_uri' => 'https://app.other-domain.org/',
+            'ts' => '1700000000',
+            'sig' => '502428f958b7dfa26187d2ecd6bde0b5a81765bb64e9471ab1c2aeb3ed838d3c',
+        ]);
+});
+
+it('signs the logout url matching golden vector 2 without a post logout redirect uri', function (): void {
+    config()->set('raccount-sso.client.id', 'client-123');
+    config()->set('raccount-sso.client.secret', 'secret-abc');
+
+    $emptyUrl = Raccount::logoutUrl('', 1700000000);
+    parse_str((string) parse_url($emptyUrl, PHP_URL_QUERY), $emptyQuery);
+
+    $nullUrl = Raccount::logoutUrl(null, 1700000000);
+    parse_str((string) parse_url($nullUrl, PHP_URL_QUERY), $nullQuery);
+
+    expect($emptyUrl)->toStartWith('https://account.test/oauth/logout?')
+        ->and($emptyQuery)->toBe([
+            'client_id' => 'client-123',
+            'ts' => '1700000000',
+            'sig' => '46dc35bc375ea4ef76888c5a8c39beacd1f1a7298a0018c6dd7313fec406dfb9',
+        ])
+        ->and($nullQuery)->toBe($emptyQuery)
+        ->and($emptyQuery)->not->toHaveKey('post_logout_redirect_uri');
+});
+
+it('builds account, security, danger, and forgot password urls', function (): void {
+    expect(Raccount::accountUrl())->toBe('https://account.test/account')
+        ->and(Raccount::accountUrl('/custom/path'))->toBe('https://account.test/custom/path')
+        ->and(Raccount::accountUrl('custom/path'))->toBe('https://account.test/custom/path')
+        ->and(Raccount::securityUrl())->toBe('https://account.test/account/security')
+        ->and(Raccount::dangerUrl())->toBe('https://account.test/account/danger')
+        ->and(Raccount::forgotPasswordUrl())->toBe('https://account.test/forgot-password');
+});
+
+it('throws ConfigurationInvalid from accountUrl when base url is unset', function (): void {
+    config()->set('raccount-sso.server.base_url', null);
+
+    Raccount::accountUrl();
+})->throws(ConfigurationInvalid::class);
 
 it('exchanges an authorization code for a token pair', function (): void {
     Http::fake(['account.test/oauth/token' => Http::response([
