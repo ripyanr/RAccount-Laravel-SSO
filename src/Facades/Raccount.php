@@ -24,6 +24,7 @@ use Raccount\Sso\Client\RaccountClient;
  * @method static bool revoke(string $token, string $hint = 'refresh_token')
  * @method static DirectoryPage directoryPage(string $accessToken, ?string $cursor = null, ?\DateTimeInterface $updatedSince = null, ?int $limit = null)
  * @method static bool ping()
+ * @method static list<array<string, mixed>> launcher(string $sub)
  *
  * @see RaccountClient
  */

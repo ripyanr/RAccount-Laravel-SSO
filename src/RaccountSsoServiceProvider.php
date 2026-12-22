@@ -23,6 +23,8 @@ use Raccount\Sso\Events\UserSuspended;
 use Raccount\Sso\Events\UserUpdated;
 use Raccount\Sso\Http\Controllers\CallbackController;
 use Raccount\Sso\Http\Controllers\ErrorController;
+use Raccount\Sso\Http\Controllers\LauncherAccessController;
+use Raccount\Sso\Http\Controllers\LauncherController;
 use Raccount\Sso\Http\Controllers\LogoutController;
 use Raccount\Sso\Http\Controllers\RedirectController;
 use Raccount\Sso\Http\Middleware\AttemptSilentSsoLogin;
@@ -117,6 +119,15 @@ final class RaccountSsoServiceProvider extends ServiceProvider
             }
         }
 
+        if ((bool) config('raccount-sso.launcher.enabled', true)) {
+            $prefix = (string) config('raccount-sso.routes.prefix', 'raccount');
+            $this->registerLauncherRoutes($prefix, 'raccount.');
+
+            if ($prefix === 'raccount') {
+                $this->registerLauncherRoutes('reducates-account', 'raccount.reducates-account.');
+            }
+        }
+
         if (config('raccount-sso.webhooks.enabled') === true) {
             $path = (string) config('raccount-sso.webhooks.path', 'raccount/webhook');
             $middleware = (array) config('raccount-sso.webhooks.middleware', ['throttle:60,1']);
@@ -127,6 +138,17 @@ final class RaccountSsoServiceProvider extends ServiceProvider
                 Route::post('reducates-account/webhook', WebhookController::class)->middleware($middleware);
             }
         }
+    }
+
+    private function registerLauncherRoutes(string $prefix, string $namePrefix): void
+    {
+        Route::middleware((array) config('raccount-sso.launcher.middleware', ['web', 'throttle:60,1']))
+            ->get($prefix.'/launcher', LauncherController::class)
+            ->name($namePrefix.'launcher');
+
+        Route::middleware((array) config('raccount-sso.launcher.access_middleware', ['throttle:600,1,launcher-access']))
+            ->post($prefix.'/launcher/access', LauncherAccessController::class)
+            ->name($namePrefix.'launcher.access');
     }
 
     private function registerLoginRoutes(string $prefix, string $namePrefix): void

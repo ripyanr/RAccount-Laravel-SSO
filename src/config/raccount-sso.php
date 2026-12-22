@@ -26,6 +26,7 @@ return [
         'userinfo_path' => '/api/v1/userinfo',
         'ping_path' => '/api/v1/ping',
         'directory_path' => '/api/v1/directory/users',
+        'launcher_path' => '/oauth/launcher',
 
         // Allow plain http outside local environments. Never enable in production.
         'allow_insecure' => env('REDUCATES_ACCOUNT_SSO_ALLOW_INSECURE', env('RACCOUNT_SSO_ALLOW_INSECURE', false)),
@@ -64,6 +65,33 @@ return [
         'prefix' => 'raccount',
         'middleware' => ['web'],
         'logout_enabled' => true,
+    ],
+
+    /*
+    |----------------------------------------------------------------------
+    | App launcher
+    |----------------------------------------------------------------------
+    | The grid menu rendered by <x-raccount::launcher />. `access` names a
+    | class implementing Raccount\Sso\Contracts\LauncherAccess; while it is
+    | null this application is not listed for anyone. Both routes live under
+    | routes.prefix. If client credentials are loaded by a middleware, add it
+    | to both stacks.
+    */
+
+    'launcher' => [
+        'enabled' => true,
+        'access' => null,
+
+        // Browser route: needs the session that identifies the user.
+        'middleware' => ['web', 'throttle:60,1'],
+
+        // Signed server-to-server probe: no session or CSRF. The third
+        // throttle argument keeps its counter apart from the webhook route,
+        // which Reducates Account calls from the same address.
+        'access_middleware' => ['throttle:600,1,launcher-access'],
+
+        // Path of the element's script on the Reducates Account server.
+        'script_path' => '/launcher/launcher.js',
     ],
 
     /*

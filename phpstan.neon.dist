@@ -131,3 +131,8 @@ parameters:
             message: '#Function directoryRecord\(\) return type has no value type specified in iterable type array\.#'
             path: tests/Feature/DirectoryTest.php
 
+        # LauncherTest drives the TestCase from closures and file-level helpers
+        # (same false positive as above).
+        -
+            message: '#Call to an undefined method Pest\\PendingCalls\\TestCall(\|Pest\\Support\\HigherOrderTapProxy)?::(get|postJson|actingAs|freezeSecond|withViewErrors|blade)\(\)#'
+            path: tests/Feature/LauncherTest.php

@@ -5,6 +5,17 @@ All notable changes to `reducates-account/sdk` (formerly `raccount/laravel-sso`)
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-22
+
+### Added
+
+- App launcher: the `<x-raccount::launcher />` Blade component and the `Raccount\Sso\Contracts\LauncherAccess` contract deciding who is listed for your application.
+- `GET /{prefix}/launcher` (`raccount.launcher`), the element's same-origin source, and `POST /{prefix}/launcher/access` (`raccount.launcher.access`), the signed access probe from Reducates Account.
+- `Raccount::launcher($sub)` calling `POST /oauth/launcher` with one attempt and a 5 second timeout.
+- `launcher` config key (`enabled`, `access`, `middleware`, `access_middleware`, `script_path`) and `server.launcher_path`.
+
+Upgrading: the two routes are registered by default. Until `launcher.access` is set, the access probe denies everyone, so the application is not listed. Re-run `php artisan route:cache` if you cache routes. The launcher requires a Reducates Account server that provides `/oauth/launcher`.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added

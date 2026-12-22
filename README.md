@@ -88,6 +88,77 @@ and enable enforcement in `config/raccount-sso.php` (there is no env var for thi
 php artisan raccount:check
 ```
 
+## App launcher
+
+A grid menu that lists the Reducates products the signed-in user can open. Reducates Account serves
+the element, its icons and the product list; each application only answers whether a user has access.
+
+1. Implement the access rule. Return the path to open, or `null` for no access:
+
+```php
+namespace App\Sso;
+
+use App\Models\User;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Raccount\Sso\Contracts\LauncherAccess;
+
+final class ProductLauncherAccess implements LauncherAccess
+{
+    public function pathFor(?Authenticatable $user, string $sub): ?string
+    {
+        // $user is null when this identity has not signed in here yet.
+        return $user instanceof User && $user->canManageMail() ? '/admin' : null;
+    }
+}
+```
+
+2. Register it in `config/raccount-sso.php`. Without an `access` class the application is listed for
+   nobody:
+
+```php
+'launcher' => [
+    'access' => \App\Sso\ProductLauncherAccess::class,
+],
+```
+
+3. Render the menu in your top bar:
+
+```blade
+<x-raccount::launcher />
+```
+
+The component renders nothing for guests or when no server URL is configured. It accepts a `nonce`
+for the script tag and passes other attributes to its 40px wrapper.
+
+`pathFor()` answers a server-to-server request, so there is no session or authenticated user. A
+linked identity that is suspended or deleted here, or whose local user no longer exists (soft
+deletes included), is denied before your class runs. The path must start with a single `/` and
+contain no backslash or control characters.
+
+| Route | Name | Caller |
+| --- | --- | --- |
+| `GET /raccount/launcher` | `raccount.launcher` | The element, with the user's session |
+| `POST /raccount/launcher/access` | `raccount.launcher.access` | Reducates Account, signed with your client secret |
+
+Both follow `routes.prefix` (with the `reducates-account` alias under the default prefix) and are
+controlled by `launcher.enabled`, not `routes.enabled`.
+
+If your application loads the client credentials or server URL in a middleware (for example from
+database settings), add it to **both** stacks. Keep the throttle entries when you override them:
+
+```php
+'launcher' => [
+    'access' => \App\Sso\ProductLauncherAccess::class,
+    'middleware' => ['web', \App\Http\Middleware\HydrateSsoConfig::class, 'throttle:60,1'],
+    'access_middleware' => [\App\Http\Middleware\HydrateSsoConfig::class, 'throttle:600,1,launcher-access'],
+],
+```
+
+The third throttle argument gives the probe its own counter. Without it, Laravel counts probes and
+webhooks from the Reducates Account address together.
+
+With a Content Security Policy, allow the Reducates Account origin in `script-src` and `img-src`.
+
 ## Documentation
 
 - [Installation](docs/installation.md)

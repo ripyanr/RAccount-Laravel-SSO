@@ -222,6 +222,36 @@ class RaccountClient
     }
 
     /**
+     * The app launcher entries for one user. A single short attempt: a menu is
+     * waiting on the answer and offers its own retry.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function launcher(string $sub): array
+    {
+        $response = $this->send(
+            fn (): Response => $this->http()
+                ->timeout(5)
+                ->connectTimeout(5)
+                ->withBasicAuth($this->clientId(), $this->clientSecret())
+                ->acceptJson()
+                ->asForm()
+                ->post($this->url('launcher_path', '/oauth/launcher'), ['sub' => $sub]),
+            maxAttempts: 1,
+        );
+
+        $this->assertOAuthResponse($response);
+
+        $apps = $response->json('apps');
+
+        if (! $response->successful() || ! is_array($apps) || ! array_is_list($apps)) {
+            throw new RequestFailed("Reducates Account launcher request failed (HTTP {$response->status()}).");
+        }
+
+        return array_values(array_filter($apps, is_array(...)));
+    }
+
+    /**
      * @param  array<string, string>  $form
      */
     private function tokenRequest(array $form): Response
@@ -247,10 +277,11 @@ class RaccountClient
      * Never retries 4xx (including invalid_grant) — those are deterministic.
      *
      * @param  Closure(): Response  $attempt
+     * @param  int|null  $maxAttempts  Overrides `http.attempts`.
      */
-    private function send(Closure $attempt): Response
+    private function send(Closure $attempt, ?int $maxAttempts = null): Response
     {
-        $maxAttempts = max(1, (int) config('raccount-sso.http.attempts', 3));
+        $maxAttempts = max(1, $maxAttempts ?? (int) config('raccount-sso.http.attempts', 3));
         $backoffMs = max(0, (int) config('raccount-sso.http.backoff_ms', 200));
 
         for ($attemptNumber = 1; ; $attemptNumber++) {

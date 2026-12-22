@@ -74,6 +74,19 @@ The three routes are: `GET /raccount/redirect` (name `raccount.login`), `GET /ra
 (name `raccount.callback`), and `GET /raccount/logout` (name `raccount.logout`, gated by
 `routes.logout_enabled`).
 
+### `launcher`
+
+See [App launcher](../README.md#app-launcher). `server.launcher_path` (default `/oauth/launcher`) is
+the endpoint the list is read from.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `launcher.enabled` | `bool` | `true` | Register the two launcher routes and render `<x-raccount::launcher />`. Independent of `routes.enabled`. |
+| `launcher.access` | `?class-string` | `null` | Implementation of `Raccount\Sso\Contracts\LauncherAccess`. `null` denies everyone. Read on every request. |
+| `launcher.middleware` | `string[]` | `['web', 'throttle:60,1']` | Middleware for `GET raccount/launcher`. Needs the session. |
+| `launcher.access_middleware` | `string[]` | `['throttle:600,1,launcher-access']` | Middleware for `POST raccount/launcher/access`. No session or CSRF; the HMAC signature authenticates it. |
+| `launcher.script_path` | `string` | `/launcher/launcher.js` | Path of the element's script on the Reducates Account server. |
+
 ### `webhooks`
 
 | Key | Type | Default | Description |
