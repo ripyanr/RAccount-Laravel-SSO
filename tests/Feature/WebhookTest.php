@@ -3,22 +3,22 @@
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
-use Raccount\Sso\Events\UserSignedOut;
-use Raccount\Sso\Events\UserUpdated;
-use Raccount\Sso\Events\WebhookReceived;
-use Raccount\Sso\Models\RaccountAccount;
-use Raccount\Sso\Models\RaccountWebhookEvent;
-use Raccount\Sso\Tests\Fixtures\User;
+use ReducatesAccount\Sso\Events\UserSignedOut;
+use ReducatesAccount\Sso\Events\UserUpdated;
+use ReducatesAccount\Sso\Events\WebhookReceived;
+use ReducatesAccount\Sso\Models\LinkedAccount;
+use ReducatesAccount\Sso\Models\ReducatesAccountWebhookEvent;
+use ReducatesAccount\Sso\Tests\Fixtures\User;
 
-function postWebhook(array $body, array $headers = [], ?string $secret = 'whsec_test', ?string $timestamp = null, bool $canonical = false): TestResponse
+function postWebhook(array $body, array $headers = [], ?string $secret = 'whsec_test', ?string $timestamp = null): TestResponse
 {
-    config()->set('raccount-sso.webhooks.enabled', true);
-    config()->set('raccount-sso.webhooks.secrets', $secret === null ? [] : [$secret]);
+    config()->set('reducates-account-sso.webhooks.enabled', true);
+    config()->set('reducates-account-sso.webhooks.secrets', $secret === null ? [] : [$secret]);
 
     $raw = json_encode($body, JSON_THROW_ON_ERROR);
     $timestamp ??= CarbonImmutable::now('UTC')->toIso8601ZuluString();
 
-    $prefix = $canonical ? 'X-Reducates-Account-' : 'X-RAccount-';
+    $prefix = 'X-Reducates-Account-';
     $server = test()->transformHeadersToServerVars(array_merge([
         $prefix.'Event-Id' => (string) ($body['id'] ?? '01JABCDEFGHJKMNPQRSTVWXYZ'),
         $prefix.'Event-Type' => (string) ($body['type'] ?? 'user.updated'),
@@ -26,12 +26,10 @@ function postWebhook(array $body, array $headers = [], ?string $secret = 'whsec_
         $prefix.'Signature' => 'sha256='.hash_hmac('sha256', $raw, $secret ?? ''),
     ], $headers));
 
-    $path = $canonical ? 'reducates-account/webhook' : 'raccount/webhook';
-
-    return test()->call('POST', $path, [], [], [], $server, $raw);
+    return test()->call('POST', 'reducates-account/webhook', [], [], [], $server, $raw);
 }
 
-it('accepts a signed webhook, records it, and dispatches events', function (bool $canonical): void {
+it('accepts a signed webhook, records it, and dispatches events', function (): void {
     Event::fake([WebhookReceived::class, UserUpdated::class]);
 
     postWebhook([
@@ -41,18 +39,33 @@ it('accepts a signed webhook, records it, and dispatches events', function (bool
         'actor' => ['type' => 'user', 'id' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0'],
         'data' => ['sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0', 'name' => 'New Name'],
         'changed' => ['name'],
-    ], canonical: $canonical)->assertOk();
+    ])->assertOk();
 
     Event::assertDispatched(WebhookReceived::class);
     Event::assertDispatched(UserUpdated::class, fn ($event): bool => $event->payload->sub() === '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0');
 
-    expect(RaccountWebhookEvent::query()->find('01JABCDEFGHJKMNPQRSTVWXYZ')->processed_at)->not->toBeNull();
-})->with(['legacy' => [false], 'canonical' => [true]]);
+    expect(ReducatesAccountWebhookEvent::query()->find('01JABCDEFGHJKMNPQRSTVWXYZ')->processed_at)->not->toBeNull();
+});
+
+it('ignores deliveries that only carry the removed X-RAccount headers', function (): void {
+    Event::fake([WebhookReceived::class]);
+    config()->set('reducates-account-sso.webhooks.secrets', ['whsec_test']);
+    $raw = '{"id":"01JABCDEFGHJKMNPQRSTVWXYZ"}';
+
+    test()->call('POST', 'reducates-account/webhook', [], [], [], test()->transformHeadersToServerVars([
+        'X-RAccount-Event-Id' => '01JABCDEFGHJKMNPQRSTVWXYZ',
+        'X-RAccount-Event-Type' => 'user.updated',
+        'X-RAccount-Timestamp' => CarbonImmutable::now('UTC')->toIso8601ZuluString(),
+        'X-RAccount-Signature' => 'sha256='.hash_hmac('sha256', $raw, 'whsec_test'),
+    ]), $raw)->assertOk();
+
+    Event::assertNotDispatched(WebhookReceived::class);
+});
 
 it('returns 200 without dispatching when the signature is invalid', function (): void {
     Event::fake([WebhookReceived::class]);
 
-    postWebhook(['id' => '01JABCDEFGHJKMNPQRSTVWXYZ', 'type' => 'user.updated', 'data' => []], ['X-RAccount-Signature' => 'sha256='.str_repeat('0', 64)])
+    postWebhook(['id' => '01JABCDEFGHJKMNPQRSTVWXYZ', 'type' => 'user.updated', 'data' => []], ['X-Reducates-Account-Signature' => 'sha256='.str_repeat('0', 64)])
         ->assertOk();
 
     Event::assertNotDispatched(WebhookReceived::class);
@@ -69,11 +82,11 @@ it('ignores a replayed event id that was already processed', function (): void {
 
 it('updates the linked account status from the built-in listener', function (): void {
     $user = User::create(['name' => 'Budi', 'email' => 'budi@example.com']);
-    RaccountAccount::query()->create([
-        'raccount_sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
-        'user_type' => RaccountAccount::morphTypeFor($user),
+    LinkedAccount::query()->create([
+        'reducates_account_sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
+        'user_type' => LinkedAccount::morphTypeFor($user),
         'user_id' => $user->id,
-        'status' => RaccountAccount::STATUS_ACTIVE,
+        'status' => LinkedAccount::STATUS_ACTIVE,
         'name' => 'Budi',
     ]);
 
@@ -86,17 +99,17 @@ it('updates the linked account status from the built-in listener', function (): 
     ])->assertOk();
 
     expect($user->fresh()->name)->toBe('Budi')
-        ->and(RaccountAccount::query()->where('raccount_sub', '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0')->value('status'))
-        ->toBe(RaccountAccount::STATUS_SUSPENDED);
+        ->and(LinkedAccount::query()->where('reducates_account_sub', '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0')->value('status'))
+        ->toBe(LinkedAccount::STATUS_SUSPENDED);
 });
 
 it('refreshes the snapshot on user.updated without resurrecting a suspended account', function (): void {
     $user = User::create(['name' => 'Budi', 'email' => 'budi@example.com']);
-    RaccountAccount::query()->create([
-        'raccount_sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
-        'user_type' => RaccountAccount::morphTypeFor($user),
+    LinkedAccount::query()->create([
+        'reducates_account_sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
+        'user_type' => LinkedAccount::morphTypeFor($user),
         'user_id' => $user->id,
-        'status' => RaccountAccount::STATUS_SUSPENDED,
+        'status' => LinkedAccount::STATUS_SUSPENDED,
         'name' => 'Budi',
     ]);
 
@@ -108,10 +121,10 @@ it('refreshes the snapshot on user.updated without resurrecting a suspended acco
         'data' => ['sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0', 'name' => 'New Name'],
     ])->assertOk();
 
-    $account = RaccountAccount::query()->where('raccount_sub', '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0')->first();
+    $account = LinkedAccount::query()->where('reducates_account_sub', '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0')->first();
 
     expect($account->name)->toBe('New Name')
-        ->and($account->status)->toBe(RaccountAccount::STATUS_SUSPENDED);
+        ->and($account->status)->toBe(LinkedAccount::STATUS_SUSPENDED);
 });
 
 it('dispatches UserSignedOut for a user.signed_out delivery', function (): void {
@@ -136,16 +149,16 @@ it('dispatches UserSignedOut for a user.signed_out delivery', function (): void 
     Event::assertDispatched(UserSignedOut::class, fn ($event): bool => $event->payload->sub() === '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0'
         && $event->payload->occurredAt?->toIso8601ZuluString() === '2026-09-08T04:08:59Z');
 
-    expect(RaccountWebhookEvent::query()->find('01M1ZK8X9CPDFN51CBZH2B7CM0')->processed_at)->not->toBeNull();
+    expect(ReducatesAccountWebhookEvent::query()->find('01M1ZK8X9CPDFN51CBZH2B7CM0')->processed_at)->not->toBeNull();
 });
 
 it('leaves the linked account untouched on user.signed_out', function (): void {
     $user = User::create(['name' => 'Budi', 'email' => 'budi@example.com']);
-    RaccountAccount::query()->create([
-        'raccount_sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
-        'user_type' => RaccountAccount::morphTypeFor($user),
+    LinkedAccount::query()->create([
+        'reducates_account_sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
+        'user_type' => LinkedAccount::morphTypeFor($user),
         'user_id' => $user->id,
-        'status' => RaccountAccount::STATUS_ACTIVE,
+        'status' => LinkedAccount::STATUS_ACTIVE,
         'name' => 'Budi',
     ]);
 
@@ -164,9 +177,9 @@ it('leaves the linked account untouched on user.signed_out', function (): void {
         ],
     ])->assertOk();
 
-    $account = RaccountAccount::query()->where('raccount_sub', '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0')->first();
+    $account = LinkedAccount::query()->where('reducates_account_sub', '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0')->first();
 
-    expect($account->status)->toBe(RaccountAccount::STATUS_ACTIVE)
+    expect($account->status)->toBe(LinkedAccount::STATUS_ACTIVE)
         ->and($account->name)->toBe('Budi');
 });
 
@@ -177,5 +190,5 @@ it('returns 500 when a listener throws so the server retries', function (): void
 
     postWebhook(['id' => '01JAAAAAAAAAAAAAAAAAAAAAAAA', 'type' => 'user.updated', 'data' => []])->assertStatus(500);
 
-    expect(RaccountWebhookEvent::query()->find('01JAAAAAAAAAAAAAAAAAAAAAAAA')->processed_at)->toBeNull();
+    expect(ReducatesAccountWebhookEvent::query()->find('01JAAAAAAAAAAAAAAAAAAAAAAAA')->processed_at)->toBeNull();
 });

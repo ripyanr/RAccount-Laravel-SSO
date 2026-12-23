@@ -1,6 +1,6 @@
 <?php
 
-namespace Raccount\Sso\Contracts;
+namespace ReducatesAccount\Sso\Contracts;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 

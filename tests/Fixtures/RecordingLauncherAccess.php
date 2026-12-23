@@ -1,9 +1,9 @@
 <?php
 
-namespace Raccount\Sso\Tests\Fixtures;
+namespace ReducatesAccount\Sso\Tests\Fixtures;
 
 use Illuminate\Contracts\Auth\Authenticatable;
-use Raccount\Sso\Contracts\LauncherAccess;
+use ReducatesAccount\Sso\Contracts\LauncherAccess;
 
 final class RecordingLauncherAccess implements LauncherAccess
 {

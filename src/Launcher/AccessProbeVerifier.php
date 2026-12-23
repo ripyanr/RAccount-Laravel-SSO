@@ -1,6 +1,6 @@
 <?php
 
-namespace Raccount\Sso\Launcher;
+namespace ReducatesAccount\Sso\Launcher;
 
 /**
  * Verifies the launcher access probe Reducates Account signs with this client's

@@ -1,6 +1,6 @@
 <?php
 
-namespace Raccount\Sso\Webhooks;
+namespace ReducatesAccount\Sso\Webhooks;
 
 use Carbon\CarbonImmutable;
 use Throwable;

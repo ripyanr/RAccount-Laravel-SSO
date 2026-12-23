@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\User;
-use Raccount\Sso\Resolvers\DefaultUserResolver;
+use ReducatesAccount\Sso\Resolvers\DefaultUserResolver;
 
 return [
 
@@ -12,8 +12,8 @@ return [
     */
 
     'server' => [
-        // Required: set per deployment via REDUCATES_ACCOUNT_SSO_SERVER_URL (or legacy RACCOUNT_SSO_SERVER_URL).
-        'base_url' => env('REDUCATES_ACCOUNT_SSO_SERVER_URL', env('RACCOUNT_SSO_SERVER_URL')),
+        // Required: set per deployment via REDUCATES_ACCOUNT_SSO_SERVER_URL.
+        'base_url' => env('REDUCATES_ACCOUNT_SSO_SERVER_URL'),
         'authorize_path' => '/oauth/authorize',
         'token_path' => '/oauth/token',
         'introspect_path' => '/oauth/introspect',
@@ -29,7 +29,7 @@ return [
         'launcher_path' => '/oauth/launcher',
 
         // Allow plain http outside local environments. Never enable in production.
-        'allow_insecure' => env('REDUCATES_ACCOUNT_SSO_ALLOW_INSECURE', env('RACCOUNT_SSO_ALLOW_INSECURE', false)),
+        'allow_insecure' => env('REDUCATES_ACCOUNT_SSO_ALLOW_INSECURE', false),
     ],
 
     /*
@@ -39,19 +39,19 @@ return [
     */
 
     'client' => [
-        'id' => env('REDUCATES_ACCOUNT_SSO_CLIENT_ID', env('RACCOUNT_SSO_CLIENT_ID')),
-        'secret' => env('REDUCATES_ACCOUNT_SSO_CLIENT_SECRET', env('RACCOUNT_SSO_CLIENT_SECRET')),
-        'redirect_uri' => env('REDUCATES_ACCOUNT_SSO_REDIRECT_URI', env('RACCOUNT_SSO_REDIRECT_URI')),
+        'id' => env('REDUCATES_ACCOUNT_SSO_CLIENT_ID'),
+        'secret' => env('REDUCATES_ACCOUNT_SSO_CLIENT_SECRET'),
+        'redirect_uri' => env('REDUCATES_ACCOUNT_SSO_REDIRECT_URI'),
     ],
 
     // OAuth scopes requested during the authorization code flow.
     'scopes' => ['profile', 'email'],
 
     // Optional `prompt` parameter forwarded to /oauth/authorize (e.g. "consent").
-    'prompt' => env('REDUCATES_ACCOUNT_SSO_PROMPT', env('RACCOUNT_SSO_PROMPT')),
+    'prompt' => env('REDUCATES_ACCOUNT_SSO_PROMPT'),
 
     // "optional": SSO routes coexist with local auth.
-    // "exclusive": middleware alias `raccount.exclusive` can take over local auth routes.
+    // "exclusive": middleware alias `reducates-account.exclusive` can take over local auth routes.
     'mode' => 'optional',
 
     /*
@@ -62,7 +62,7 @@ return [
 
     'routes' => [
         'enabled' => true,
-        'prefix' => 'raccount',
+        'prefix' => 'reducates-account',
         'middleware' => ['web'],
         'logout_enabled' => true,
     ],
@@ -71,8 +71,8 @@ return [
     |----------------------------------------------------------------------
     | App launcher
     |----------------------------------------------------------------------
-    | The grid menu rendered by <x-raccount::launcher />. `access` names a
-    | class implementing Raccount\Sso\Contracts\LauncherAccess; while it is
+    | The grid menu rendered by <x-reducates-account::launcher />. `access` names a
+    | class implementing ReducatesAccount\Sso\Contracts\LauncherAccess; while it is
     | null this application is not listed for anyone. Both routes live under
     | routes.prefix. If client credentials are loaded by a middleware, add it
     | to both stacks.
@@ -102,16 +102,16 @@ return [
 
     'webhooks' => [
         'enabled' => false,
-        'path' => 'raccount/webhook',
+        'path' => 'reducates-account/webhook',
         'middleware' => ['throttle:60,1'],
 
         // Supports an array so the secret can be rotated without downtime.
         'secrets' => array_filter([
-            env('REDUCATES_ACCOUNT_SSO_WEBHOOK_SECRET', env('RACCOUNT_SSO_WEBHOOK_SECRET')),
-            env('REDUCATES_ACCOUNT_SSO_WEBHOOK_SECRET_PREVIOUS', env('RACCOUNT_SSO_WEBHOOK_SECRET_PREVIOUS')),
+            env('REDUCATES_ACCOUNT_SSO_WEBHOOK_SECRET'),
+            env('REDUCATES_ACCOUNT_SSO_WEBHOOK_SECRET_PREVIOUS'),
         ]),
 
-        // Accepted clock skew for X-RAccount-Timestamp, in seconds.
+        // Accepted clock skew for X-Reducates-Account-Timestamp, in seconds.
         'tolerance' => 300,
 
         // Register the SDK's built-in status listener for webhook events.
@@ -125,7 +125,7 @@ return [
     */
 
     'directory' => [
-        'enabled' => env('REDUCATES_ACCOUNT_SSO_DIRECTORY_ENABLED', env('RACCOUNT_SSO_DIRECTORY_ENABLED', false)),
+        'enabled' => env('REDUCATES_ACCOUNT_SSO_DIRECTORY_ENABLED', false),
         'scope' => 'sync:read',
         'cache_store' => null,
         'page_limit' => 200,
@@ -138,7 +138,7 @@ return [
     */
 
     'user' => [
-        'model' => env('REDUCATES_ACCOUNT_SSO_USER_MODEL', env('RACCOUNT_SSO_USER_MODEL', User::class)),
+        'model' => env('REDUCATES_ACCOUNT_SSO_USER_MODEL', User::class),
         'resolver' => DefaultUserResolver::class,
 
         // Reject logins whose Reducates Account email is not verified.
@@ -164,7 +164,7 @@ return [
     'redirects' => [
         'after_login' => '/home',
         'after_logout' => '/',
-        'on_error' => 'raccount.error',
+        'on_error' => 'reducates-account.error',
     ],
 
     /*
@@ -183,8 +183,8 @@ return [
     'silent' => [
         'enabled' => env('REDUCATES_ACCOUNT_SSO_SILENT_ENABLED', true),
         'cooldown_seconds' => (int) env('REDUCATES_ACCOUNT_SSO_SILENT_COOLDOWN', 300),
-        'checked_cookie' => 'raccount_sso_checked',
-        'hint_cookie' => 'raccount_sso_epoch',
+        'checked_cookie' => 'reducates_account_sso_checked',
+        'hint_cookie' => 'reducates_account_sso_epoch',
         'except' => [],
     ],
 
@@ -201,7 +201,7 @@ return [
     /*
     |----------------------------------------------------------------------
     | Middleware behaviour
-    | enforce_status toggles the `raccount.active` middleware check.
+    | enforce_status toggles the `reducates-account.active` middleware check.
     |----------------------------------------------------------------------
     */
 

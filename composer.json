@@ -1,8 +1,8 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
     "name": "reducates-account/sdk",
-    "description": "Single Sign-On client SDK for Reducates Account - OAuth 2.0 authorization code + PKCE, refresh rotation, webhooks, and directory sync for Laravel applications.",
-    "keywords": ["reducates-account", "laravel", "sso", "oauth2", "single-sign-on"],
+    "description": "SDK for Reducates Account: single sign-on, tokens, webhooks, directory, and app launcher for Laravel applications.",
+    "keywords": ["reducates-account", "laravel", "sso", "oauth2", "single-sign-on", "webhooks", "app-launcher"],
     "homepage": "https://github.com/ripyanr/reducates-account-sdk-laravel",
     "license": "MIT",
     "authors": [
@@ -26,12 +26,12 @@
     },
     "autoload": {
         "psr-4": {
-            "Raccount\\Sso\\": "src"
+            "ReducatesAccount\\Sso\\": "src"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Raccount\\Sso\\Tests\\": "tests"
+            "ReducatesAccount\\Sso\\Tests\\": "tests"
         }
     },
     "scripts": {
@@ -51,10 +51,10 @@
     "extra": {
         "laravel": {
             "providers": [
-                "Raccount\\Sso\\RaccountSsoServiceProvider"
+                "ReducatesAccount\\Sso\\ReducatesAccountSsoServiceProvider"
             ],
             "aliases": {
-                "Raccount": "Raccount\\Sso\\Facades\\Raccount"
+                "ReducatesAccount": "ReducatesAccount\\Sso\\Facades\\ReducatesAccount"
             }
         }
     }

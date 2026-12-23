@@ -2,11 +2,11 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Raccount\Sso\Http\Middleware\AttemptSilentSsoLogin;
-use Raccount\Sso\Tests\Fixtures\User;
+use ReducatesAccount\Sso\Http\Middleware\AttemptSilentSsoLogin;
+use ReducatesAccount\Sso\Tests\Fixtures\User;
 
 beforeEach(function (): void {
-    Route::middleware(['web', 'raccount.silent'])->group(static function (): void {
+    Route::middleware(['web', 'reducates-account.silent'])->group(static function (): void {
         Route::get('/docs', fn () => 'docs')->name('docs');
         Route::post('/docs', fn () => 'posted')->name('docs.post');
         Route::get('/app.js', fn () => 'js');
@@ -30,21 +30,21 @@ beforeEach(function (): void {
     });
 });
 
-it('redirects guests on eligible HTML GET requests to raccount.silent', function (): void {
+it('redirects guests on eligible HTML GET requests to reducates-account.silent', function (): void {
     $this->get('/docs?tab=api', ['Accept' => 'text/html'])
-        ->assertRedirect(route('raccount.silent', ['next' => '/docs?tab=api']));
+        ->assertRedirect(route('reducates-account.silent', ['next' => '/docs?tab=api']));
 });
 
 it('skips when silent sso is disabled or unconfigured', function (): void {
-    config()->set('raccount-sso.silent.enabled', false);
+    config()->set('reducates-account-sso.silent.enabled', false);
     $this->get('/docs', ['Accept' => 'text/html'])->assertOk();
 
-    config()->set('raccount-sso.silent.enabled', true);
-    config()->set('raccount-sso.server.base_url', null);
+    config()->set('reducates-account-sso.silent.enabled', true);
+    config()->set('reducates-account-sso.server.base_url', null);
     $this->get('/docs', ['Accept' => 'text/html'])->assertOk();
 
-    config()->set('raccount-sso.server.base_url', 'https://account.test');
-    config()->set('raccount-sso.client.id', '');
+    config()->set('reducates-account-sso.server.base_url', 'https://account.test');
+    config()->set('reducates-account-sso.client.id', '');
     $this->get('/docs', ['Accept' => 'text/html'])->assertOk();
 });
 
@@ -73,7 +73,7 @@ it('skips bots, crawlers, and static asset extensions', function (): void {
 });
 
 it('skips auth routes, common non-html paths, and configured silent.except patterns', function (): void {
-    config()->set('raccount-sso.silent.except', ['/public/*']);
+    config()->set('reducates-account-sso.silent.except', ['/public/*']);
 
     foreach ([
         '/login',
@@ -96,33 +96,33 @@ it('skips auth routes, common non-html paths, and configured silent.except patte
     }
 });
 
-it('skips during cooldown when raccount_sso_checked is set and no newer epoch exists', function (): void {
-    $this->withUnencryptedCookie('raccount_sso_checked', '0')
+it('skips during cooldown when reducates_account_sso_checked is set and no newer epoch exists', function (): void {
+    $this->withUnencryptedCookie('reducates_account_sso_checked', '0')
         ->get('/docs', ['Accept' => 'text/html'])
         ->assertOk();
 
-    $this->withUnencryptedCookie('raccount_sso_checked', 'abc12345')
-        ->withUnencryptedCookie('raccount_sso_epoch', 'abc12345')
+    $this->withUnencryptedCookie('reducates_account_sso_checked', 'abc12345')
+        ->withUnencryptedCookie('reducates_account_sso_epoch', 'abc12345')
         ->get('/docs', ['Accept' => 'text/html'])
         ->assertOk();
 });
 
-it('bypasses cooldown immediately when raccount_sso_epoch differs from raccount_sso_checked', function (): void {
-    $this->withUnencryptedCookie('raccount_sso_checked', '0')
-        ->withUnencryptedCookie('raccount_sso_epoch', 'deadbeef01234567')
+it('bypasses cooldown immediately when reducates_account_sso_epoch differs from reducates_account_sso_checked', function (): void {
+    $this->withUnencryptedCookie('reducates_account_sso_checked', '0')
+        ->withUnencryptedCookie('reducates_account_sso_epoch', 'deadbeef01234567')
         ->get('/docs?tab=api', ['Accept' => 'text/html'])
-        ->assertRedirect(route('raccount.silent', ['next' => '/docs?tab=api']));
+        ->assertRedirect(route('reducates-account.silent', ['next' => '/docs?tab=api']));
 
-    $this->withUnencryptedCookie('raccount_sso_checked', 'old-epoch-000001')
-        ->withUnencryptedCookie('raccount_sso_epoch', 'new-epoch-000002')
+    $this->withUnencryptedCookie('reducates_account_sso_checked', 'old-epoch-000001')
+        ->withUnencryptedCookie('reducates_account_sso_epoch', 'new-epoch-000002')
         ->get('/docs', ['Accept' => 'text/html'])
-        ->assertRedirect(route('raccount.silent', ['next' => '/docs']));
+        ->assertRedirect(route('reducates-account.silent', ['next' => '/docs']));
 });
 
 it('skips sdk routes by path and route name', function (): void {
     $middleware = new AttemptSilentSsoLogin;
 
-    foreach (['/raccount/redirect', '/raccount/register', '/raccount/silent', '/raccount/error', '/reducates-account/callback'] as $path) {
+    foreach (['/reducates-account/redirect', '/reducates-account/register', '/reducates-account/silent', '/reducates-account/error', '/reducates-account/callback'] as $path) {
         $request = Request::create($path, 'GET', [], [], [], ['HTTP_ACCEPT' => 'text/html']);
         $response = $middleware->handle($request, static fn () => response('ok'));
 

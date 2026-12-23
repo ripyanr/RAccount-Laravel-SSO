@@ -1,18 +1,18 @@
 <?php
 
-namespace Raccount\Sso\Directory;
+namespace ReducatesAccount\Sso\Directory;
 
 use DateTimeInterface;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\LazyCollection;
-use Raccount\Sso\Client\Dto\DirectoryUser;
-use Raccount\Sso\Client\RaccountClient;
-use Raccount\Sso\Events\DirectoryUserRetrieved;
+use ReducatesAccount\Sso\Client\Dto\DirectoryUser;
+use ReducatesAccount\Sso\Client\ReducatesAccountClient;
+use ReducatesAccount\Sso\Events\DirectoryUserRetrieved;
 
 class DirectorySyncService
 {
     public function __construct(
-        private readonly RaccountClient $client,
+        private readonly ReducatesAccountClient $client,
         private readonly ClientCredentialsManager $credentials,
         private readonly Dispatcher $events,
     ) {}
@@ -25,7 +25,7 @@ class DirectorySyncService
      */
     public function users(?DateTimeInterface $updatedSince = null): LazyCollection
     {
-        $limit = (int) config('raccount-sso.directory.page_limit', 200);
+        $limit = (int) config('reducates-account-sso.directory.page_limit', 200);
 
         return LazyCollection::make(function () use ($updatedSince, $limit): \Generator {
             $cursor = null;

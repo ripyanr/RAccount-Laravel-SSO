@@ -1,13 +1,13 @@
 <?php
 
-namespace Raccount\Sso\Listeners;
+namespace ReducatesAccount\Sso\Listeners;
 
-use Raccount\Sso\Events\UserCreated;
-use Raccount\Sso\Events\UserDeleted;
-use Raccount\Sso\Events\UserEvent;
-use Raccount\Sso\Events\UserReactivated;
-use Raccount\Sso\Events\UserSuspended;
-use Raccount\Sso\Models\RaccountAccount;
+use ReducatesAccount\Sso\Events\UserCreated;
+use ReducatesAccount\Sso\Events\UserDeleted;
+use ReducatesAccount\Sso\Events\UserEvent;
+use ReducatesAccount\Sso\Events\UserReactivated;
+use ReducatesAccount\Sso\Events\UserSuspended;
+use ReducatesAccount\Sso\Models\LinkedAccount;
 
 class UpdateAccountStatus
 {
@@ -19,10 +19,10 @@ class UpdateAccountStatus
      * @var array<class-string<UserEvent>, string>
      */
     private const STATUS_BY_EVENT = [
-        UserCreated::class => RaccountAccount::STATUS_ACTIVE,
-        UserReactivated::class => RaccountAccount::STATUS_ACTIVE,
-        UserSuspended::class => RaccountAccount::STATUS_SUSPENDED,
-        UserDeleted::class => RaccountAccount::STATUS_DELETED,
+        UserCreated::class => LinkedAccount::STATUS_ACTIVE,
+        UserReactivated::class => LinkedAccount::STATUS_ACTIVE,
+        UserSuspended::class => LinkedAccount::STATUS_SUSPENDED,
+        UserDeleted::class => LinkedAccount::STATUS_DELETED,
     ];
 
     public function handle(UserEvent $event): void
@@ -33,7 +33,7 @@ class UpdateAccountStatus
             return;
         }
 
-        $account = RaccountAccount::query()->where('raccount_sub', $sub)->first();
+        $account = LinkedAccount::query()->where('reducates_account_sub', $sub)->first();
 
         if ($account === null) {
             return;

@@ -1,26 +1,26 @@
 <?php
 
-namespace Raccount\Sso\Resolvers;
+namespace ReducatesAccount\Sso\Resolvers;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
-use Raccount\Sso\Client\Dto\UserInfo;
-use Raccount\Sso\Contracts\UserResolver;
-use Raccount\Sso\Exceptions\AccountLinkageDenied;
-use Raccount\Sso\Exceptions\EmailNotVerified;
-use Raccount\Sso\Models\RaccountAccount;
+use ReducatesAccount\Sso\Client\Dto\UserInfo;
+use ReducatesAccount\Sso\Contracts\UserResolver;
+use ReducatesAccount\Sso\Exceptions\AccountLinkageDenied;
+use ReducatesAccount\Sso\Exceptions\EmailNotVerified;
+use ReducatesAccount\Sso\Models\LinkedAccount;
 
 class DefaultUserResolver implements UserResolver
 {
     public function resolve(UserInfo $userinfo): Authenticatable
     {
         return DB::transaction(function () use ($userinfo): Authenticatable {
-            $account = RaccountAccount::query()
-                ->where('raccount_sub', $userinfo->sub)
+            $account = LinkedAccount::query()
+                ->where('reducates_account_sub', $userinfo->sub)
                 ->lockForUpdate()
                 ->first();
 
-            if ($account instanceof RaccountAccount) {
+            if ($account instanceof LinkedAccount) {
                 /** @var Authenticatable|null $user */
                 $user = $account->user;
 
@@ -40,7 +40,7 @@ class DefaultUserResolver implements UserResolver
                 }
             }
 
-            if (config('raccount-sso.user.require_verified_email') && $userinfo->emailVerified !== true) {
+            if (config('reducates-account-sso.user.require_verified_email') && $userinfo->emailVerified !== true) {
                 throw new EmailNotVerified(
                     'The Reducates Account identity has no verified email address; cannot link or provision an account.',
                 );
@@ -50,7 +50,7 @@ class DefaultUserResolver implements UserResolver
                 $existing = $this->findExistingUser($userinfo->email);
 
                 if ($existing !== null) {
-                    if (config('raccount-sso.user.auto_link_verified_email') !== true) {
+                    if (config('reducates-account-sso.user.auto_link_verified_email') !== true) {
                         throw new AccountLinkageDenied(
                             "A local account already exists for {$userinfo->email}; automatic linking is disabled.",
                         );
@@ -87,22 +87,22 @@ class DefaultUserResolver implements UserResolver
         ];
     }
 
-    private function createAccount(Authenticatable $user, UserInfo $userinfo): RaccountAccount
+    private function createAccount(Authenticatable $user, UserInfo $userinfo): LinkedAccount
     {
-        return RaccountAccount::query()->updateOrCreate(
-            ['raccount_sub' => $userinfo->sub],
+        return LinkedAccount::query()->updateOrCreate(
+            ['reducates_account_sub' => $userinfo->sub],
             array_merge($this->snapshot($userinfo), [
-                'user_type' => RaccountAccount::morphTypeFor($user),
+                'user_type' => LinkedAccount::morphTypeFor($user),
                 'user_id' => $user->getAuthIdentifier(),
-                'status' => RaccountAccount::STATUS_ACTIVE,
+                'status' => LinkedAccount::STATUS_ACTIVE,
             ]),
         );
     }
 
     private function findExistingUser(string $email): ?Authenticatable
     {
-        $model = (string) config('raccount-sso.user.model');
-        $column = (string) config('raccount-sso.user.email_column', 'email');
+        $model = (string) config('reducates-account-sso.user.model');
+        $column = (string) config('reducates-account-sso.user.email_column', 'email');
 
         /** @var Authenticatable|null $user */
         $user = $model::query()
@@ -114,10 +114,10 @@ class DefaultUserResolver implements UserResolver
 
     private function createLocalUser(UserInfo $userinfo): Authenticatable
     {
-        $model = (string) config('raccount-sso.user.model');
+        $model = (string) config('reducates-account-sso.user.model');
 
         $attributes = [];
-        foreach ((array) config('raccount-sso.user.attributes', ['name' => 'name', 'email' => 'email']) as $column => $property) {
+        foreach ((array) config('reducates-account-sso.user.attributes', ['name' => 'name', 'email' => 'email']) as $column => $property) {
             $value = $userinfo->{$property} ?? null;
             if ($value !== null) {
                 $attributes[$column] = $value;

@@ -1,15 +1,15 @@
 <?php
 
-namespace Raccount\Sso\Webhooks;
+namespace ReducatesAccount\Sso\Webhooks;
 
 use Carbon\CarbonImmutable;
-use Raccount\Sso\Events\UserCreated;
-use Raccount\Sso\Events\UserDeleted;
-use Raccount\Sso\Events\UserEvent;
-use Raccount\Sso\Events\UserReactivated;
-use Raccount\Sso\Events\UserSignedOut;
-use Raccount\Sso\Events\UserSuspended;
-use Raccount\Sso\Events\UserUpdated;
+use ReducatesAccount\Sso\Events\UserCreated;
+use ReducatesAccount\Sso\Events\UserDeleted;
+use ReducatesAccount\Sso\Events\UserEvent;
+use ReducatesAccount\Sso\Events\UserReactivated;
+use ReducatesAccount\Sso\Events\UserSignedOut;
+use ReducatesAccount\Sso\Events\UserSuspended;
+use ReducatesAccount\Sso\Events\UserUpdated;
 
 final class WebhookPayload
 {

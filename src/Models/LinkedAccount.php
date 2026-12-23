@@ -1,6 +1,6 @@
 <?php
 
-namespace Raccount\Sso\Models;
+namespace ReducatesAccount\Sso\Models;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
- * @property string $raccount_sub
+ * @property string $reducates_account_sub
  * @property string $user_type
  * @property string $user_id
  * @property string|null $email
@@ -26,7 +26,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-class RaccountAccount extends Model
+class LinkedAccount extends Model
 {
     use HasUlids;
 
@@ -36,7 +36,7 @@ class RaccountAccount extends Model
 
     public const STATUS_DELETED = 'deleted';
 
-    protected $table = 'raccount_accounts';
+    protected $table = 'reducates_account_accounts';
 
     protected $guarded = [];
 

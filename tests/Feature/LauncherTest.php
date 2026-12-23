@@ -6,13 +6,13 @@ use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
-use Raccount\Sso\Client\RaccountClient;
-use Raccount\Sso\Exceptions\ConfigurationInvalid;
-use Raccount\Sso\Exceptions\RequestFailed;
-use Raccount\Sso\Models\RaccountAccount;
-use Raccount\Sso\RaccountSsoServiceProvider;
-use Raccount\Sso\Tests\Fixtures\RecordingLauncherAccess;
-use Raccount\Sso\Tests\Fixtures\User;
+use ReducatesAccount\Sso\Client\ReducatesAccountClient;
+use ReducatesAccount\Sso\Exceptions\ConfigurationInvalid;
+use ReducatesAccount\Sso\Exceptions\RequestFailed;
+use ReducatesAccount\Sso\Models\LinkedAccount;
+use ReducatesAccount\Sso\ReducatesAccountSsoServiceProvider;
+use ReducatesAccount\Sso\Tests\Fixtures\RecordingLauncherAccess;
+use ReducatesAccount\Sso\Tests\Fixtures\User;
 use Symfony\Component\HttpFoundation\Response;
 
 const LAUNCHER_SUB = '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0';
@@ -24,19 +24,19 @@ function launcherAccess(?string $path = '/workspace'): RecordingLauncherAccess
     $access = new RecordingLauncherAccess($path);
 
     app()->instance(RecordingLauncherAccess::class, $access);
-    config()->set('raccount-sso.launcher.access', RecordingLauncherAccess::class);
+    config()->set('reducates-account-sso.launcher.access', RecordingLauncherAccess::class);
 
     return $access;
 }
 
-function launcherUser(?string $status = RaccountAccount::STATUS_ACTIVE, string $sub = LAUNCHER_SUB): User
+function launcherUser(?string $status = LinkedAccount::STATUS_ACTIVE, string $sub = LAUNCHER_SUB): User
 {
     $user = User::query()->create(['name' => 'Budi', 'email' => 'budi@example.com']);
 
     if ($status !== null) {
-        RaccountAccount::query()->create([
-            'raccount_sub' => $sub,
-            'user_type' => RaccountAccount::morphTypeFor($user),
+        LinkedAccount::query()->create([
+            'reducates_account_sub' => $sub,
+            'user_type' => LinkedAccount::morphTypeFor($user),
             'user_id' => $user->getAuthIdentifier(),
             'status' => $status,
         ]);
@@ -70,7 +70,7 @@ function probeBody(
  * @param  array<string, mixed>  $body
  * @return TestResponse<Response>
  */
-function probe(array $body, string $uri = '/raccount/launcher/access'): TestResponse
+function probe(array $body, string $uri = '/reducates-account/launcher/access'): TestResponse
 {
     return test()->postJson($uri, $body);
 }
@@ -108,7 +108,7 @@ it('denies a linked identity that is not active before asking the resolver', fun
     probe(probeBody())->assertOk()->assertExactJson(['access' => false, 'path' => null]);
 
     expect($access->calls)->toBe([]);
-})->with([RaccountAccount::STATUS_SUSPENDED, RaccountAccount::STATUS_DELETED, 'unknown']);
+})->with([LinkedAccount::STATUS_SUSPENDED, LinkedAccount::STATUS_DELETED, 'unknown']);
 
 it('denies a linked identity whose local user no longer exists', function (): void {
     $access = launcherAccess();
@@ -130,7 +130,7 @@ it('denies when no access class is configured', function (): void {
 });
 
 it('fails loudly when the access class does not implement the contract', function (): void {
-    config()->set('raccount-sso.launcher.access', User::class);
+    config()->set('reducates-account-sso.launcher.access', User::class);
 
     probe(probeBody())->assertServerError();
 });
@@ -142,7 +142,7 @@ it('resolves the access class on every request', function (): void {
     launcherAccess('/second');
     probe(probeBody())->assertJson(['path' => '/second']);
 
-    config()->set('raccount-sso.launcher.access', null);
+    config()->set('reducates-account-sso.launcher.access', null);
     probe(probeBody())->assertJson(['access' => false]);
 });
 
@@ -208,7 +208,7 @@ it('accepts a timestamp at the edge of the tolerance and as a digit string', fun
 
 it('rejects probes while client credentials are missing', function (string $key): void {
     launcherAccess();
-    config()->set("raccount-sso.client.{$key}", null);
+    config()->set("reducates-account-sso.client.{$key}", null);
 
     // Signed with the empty value an unconfigured application would otherwise use.
     $body = $key === 'secret' ? probeBody(secret: '') : probeBody(clientId: '');
@@ -218,14 +218,14 @@ it('rejects probes while client credentials are missing', function (string $key)
 
 it('reads client credentials at request time', function (): void {
     launcherAccess();
-    config()->set('raccount-sso.client.id', 'hydrated-client');
-    config()->set('raccount-sso.client.secret', 'hydrated-secret');
+    config()->set('reducates-account-sso.client.id', 'hydrated-client');
+    config()->set('reducates-account-sso.client.secret', 'hydrated-secret');
 
     probe(probeBody(clientId: 'hydrated-client', secret: 'hydrated-secret'))->assertOk();
 });
 
 it('runs the probe without a session or csrf protection', function (): void {
-    $route = Route::getRoutes()->getByName('raccount.launcher.access');
+    $route = Route::getRoutes()->getByName('reducates-account.launcher.access');
 
     expect($route?->gatherMiddleware())->toBe(['throttle:600,1,launcher-access']);
 
@@ -238,7 +238,7 @@ it('keeps probes out of the webhook rate limit', function (): void {
     }
 
     // 61 probes exceed the webhook's 60 per minute, so a shared counter would answer 429.
-    $this->postJson('/raccount/webhook', [])->assertOk();
+    $this->postJson('/reducates-account/webhook', [])->assertOk();
 });
 
 // ---------------------------------------------------------------------------
@@ -248,7 +248,7 @@ it('keeps probes out of the webhook rate limit', function (): void {
 it('refuses guests', function (): void {
     Http::fake();
 
-    $this->get('/raccount/launcher')->assertUnauthorized();
+    $this->get('/reducates-account/launcher')->assertUnauthorized();
 
     Http::assertNothingSent();
 });
@@ -257,12 +257,12 @@ it('returns an empty list without calling the server when there is no usable ide
     Http::fake();
 
     $this->actingAs(launcherUser($status))
-        ->get('/raccount/launcher')
+        ->get('/reducates-account/launcher')
         ->assertOk()
         ->assertExactJson(['apps' => []]);
 
     Http::assertNothingSent();
-})->with([null, RaccountAccount::STATUS_SUSPENDED, RaccountAccount::STATUS_DELETED]);
+})->with([null, LinkedAccount::STATUS_SUSPENDED, LinkedAccount::STATUS_DELETED]);
 
 it('returns the apps Reducates Account lists for the linked identity', function (): void {
     $apps = [
@@ -272,7 +272,7 @@ it('returns the apps Reducates Account lists for the linked identity', function 
     Http::fake(['account.test/oauth/launcher' => Http::response(['apps' => $apps])]);
 
     $this->actingAs(launcherUser())
-        ->get('/raccount/launcher')
+        ->get('/reducates-account/launcher')
         ->assertOk()
         ->assertExactJson(['apps' => $apps])
         ->assertHeader('Cache-Control', 'no-store, private');
@@ -288,7 +288,7 @@ it('answers 502 after a single attempt when Reducates Account cannot answer', fu
     Http::fake(['account.test/oauth/launcher' => $fake()]);
 
     $this->actingAs(launcherUser())
-        ->get('/raccount/launcher')
+        ->get('/reducates-account/launcher')
         ->assertStatus(502)
         ->assertExactJson(['apps' => []]);
 
@@ -306,21 +306,19 @@ it('answers 502 after a single attempt when Reducates Account cannot answer', fu
 
 it('answers 502 when the client is not configured', function (): void {
     Http::fake();
-    config()->set('raccount-sso.client.secret', null);
+    config()->set('reducates-account-sso.client.secret', null);
 
-    $this->actingAs(launcherUser())->get('/raccount/launcher')->assertStatus(502);
+    $this->actingAs(launcherUser())->get('/reducates-account/launcher')->assertStatus(502);
 
     Http::assertNothingSent();
 });
 
-it('serves both routes under the reducates-account alias', function (): void {
+it('serves both routes under the default prefix', function (): void {
     Http::fake(['account.test/oauth/launcher' => Http::response(['apps' => []])]);
     launcherAccess();
 
-    expect(route('raccount.launcher', [], false))->toBe('/raccount/launcher')
-        ->and(route('raccount.launcher.access', [], false))->toBe('/raccount/launcher/access')
-        ->and(route('raccount.reducates-account.launcher', [], false))->toBe('/reducates-account/launcher')
-        ->and(route('raccount.reducates-account.launcher.access', [], false))->toBe('/reducates-account/launcher/access');
+    expect(route('reducates-account.launcher', [], false))->toBe('/reducates-account/launcher')
+        ->and(route('reducates-account.launcher.access', [], false))->toBe('/reducates-account/launcher/access');
 
     probe(probeBody(), '/reducates-account/launcher/access')->assertOk();
     $this->actingAs(launcherUser())->get('/reducates-account/launcher')->assertOk();
@@ -328,16 +326,15 @@ it('serves both routes under the reducates-account alias', function (): void {
 
 it('registers routes from the launcher config', function (array $launcher, bool $registered, array $middleware): void {
     Route::setRoutes(new RouteCollection);
-    config()->set('raccount-sso.launcher', $launcher);
-    config()->set('raccount-sso.routes.prefix', 'sso');
+    config()->set('reducates-account-sso.launcher', $launcher);
+    config()->set('reducates-account-sso.routes.prefix', 'sso');
 
-    (new RaccountSsoServiceProvider(app()))->boot();
+    (new ReducatesAccountSsoServiceProvider(app()))->boot();
     Route::getRoutes()->refreshNameLookups();
 
-    expect(Route::has('raccount.launcher'))->toBe($registered)
-        ->and(Route::has('raccount.launcher.access'))->toBe($registered)
-        ->and(Route::has('raccount.reducates-account.launcher'))->toBeFalse()
-        ->and(Route::getRoutes()->getByName('raccount.launcher')?->gatherMiddleware() ?? [])->toBe($middleware);
+    expect(Route::has('reducates-account.launcher'))->toBe($registered)
+        ->and(Route::has('reducates-account.launcher.access'))->toBe($registered)
+        ->and(Route::getRoutes()->getByName('reducates-account.launcher')?->gatherMiddleware() ?? [])->toBe($middleware);
 })->with([
     'defaults for a partial config' => [['access' => null], true, ['web', 'throttle:60,1']],
     'custom middleware' => [['middleware' => ['web', 'hydrate']], true, ['web', 'hydrate']],
@@ -356,7 +353,7 @@ it('calls the launcher endpoint with a five second timeout', function (): void {
         return Http::response(['apps' => []]);
     });
 
-    expect(app(RaccountClient::class)->launcher(LAUNCHER_SUB))->toBe([])
+    expect(app(ReducatesAccountClient::class)->launcher(LAUNCHER_SUB))->toBe([])
         ->and($seen['timeout'])->toBe(5)
         ->and($seen['connect_timeout'])->toBe(5);
 });
@@ -364,20 +361,20 @@ it('calls the launcher endpoint with a five second timeout', function (): void {
 it('throws when the launcher response has no app list', function (): void {
     Http::fake(['account.test/oauth/launcher' => Http::response(['apps' => 'nope'])]);
 
-    app(RaccountClient::class)->launcher(LAUNCHER_SUB);
+    app(ReducatesAccountClient::class)->launcher(LAUNCHER_SUB);
 })->throws(RequestFailed::class);
 
 it('requires client credentials for the launcher endpoint', function (): void {
-    config()->set('raccount-sso.client.id', '');
+    config()->set('reducates-account-sso.client.id', '');
 
-    app(RaccountClient::class)->launcher(LAUNCHER_SUB);
+    app(ReducatesAccountClient::class)->launcher(LAUNCHER_SUB);
 })->throws(ConfigurationInvalid::class);
 
 // ---------------------------------------------------------------------------
 // Blade component
 // ---------------------------------------------------------------------------
 
-function launcherHtml(string $template = '<x-raccount::launcher />', ?Authenticatable $user = null): string
+function launcherHtml(string $template = '<x-reducates-account::launcher />', ?Authenticatable $user = null): string
 {
     test()->withViewErrors([]);
     test()->actingAs($user ?? launcherUser());
@@ -388,11 +385,11 @@ function launcherHtml(string $template = '<x-raccount::launcher />', ?Authentica
 it('renders nothing for guests', function (): void {
     $this->withViewErrors([]);
 
-    expect(trim((string) $this->blade('<x-raccount::launcher />')))->toBe('');
+    expect(trim((string) $this->blade('<x-reducates-account::launcher />')))->toBe('');
 });
 
 it('renders nothing without a server url or when disabled', function (string $key, mixed $value): void {
-    config()->set("raccount-sso.{$key}", $value);
+    config()->set("reducates-account-sso.{$key}", $value);
 
     expect(launcherHtml())->toBe('');
 })->with([
@@ -408,7 +405,7 @@ it('renders nothing when the launcher route is not registered', function (): voi
 });
 
 it('renders the script and element in a wire:ignore wrapper with reserved space', function (): void {
-    config()->set('raccount-sso.server.base_url', 'https://account.test/');
+    config()->set('reducates-account-sso.server.base_url', 'https://account.test/');
 
     $html = launcherHtml();
 
@@ -418,13 +415,13 @@ it('renders the script and element in a wire:ignore wrapper with reserved space'
         ->toContain('wire:ignore')
         ->toContain('width:40px;height:40px')
         ->toMatch('#<script src="https://account\.test/launcher/launcher\.js" defer\s*></script>#')
-        ->toContain('<reducates-launcher src="/raccount/launcher"></reducates-launcher>');
+        ->toContain('<reducates-launcher src="/reducates-account/launcher"></reducates-launcher>');
 });
 
 it('passes the nonce to the script and other attributes to the wrapper', function (): void {
-    config()->set('raccount-sso.launcher.script_path', 'assets/launcher.js');
+    config()->set('reducates-account-sso.launcher.script_path', 'assets/launcher.js');
 
-    $html = launcherHtml('<x-raccount::launcher nonce="abc123" class="ms-2" data-test="launcher" />');
+    $html = launcherHtml('<x-reducates-account::launcher nonce="abc123" class="ms-2" data-test="launcher" />');
 
     expect($html)->not->toMatch('/<div[^>]*nonce=/');
     expect($html)

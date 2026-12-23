@@ -1,17 +1,17 @@
 <?php
 
-namespace Raccount\Sso\Directory;
+namespace ReducatesAccount\Sso\Directory;
 
 use Illuminate\Contracts\Cache\Factory;
 use Illuminate\Contracts\Cache\Repository;
-use Raccount\Sso\Client\RaccountClient;
+use ReducatesAccount\Sso\Client\ReducatesAccountClient;
 
 class ClientCredentialsManager
 {
-    private const CACHE_KEY = 'raccount-sso:m2m-token';
+    private const CACHE_KEY = 'reducates-account-sso:m2m-token';
 
     public function __construct(
-        private readonly RaccountClient $client,
+        private readonly ReducatesAccountClient $client,
         private readonly Factory $cacheFactory,
     ) {}
 
@@ -25,7 +25,7 @@ class ClientCredentialsManager
             return $cached;
         }
 
-        $scope = (string) config('raccount-sso.directory.scope', 'sync:read');
+        $scope = (string) config('reducates-account-sso.directory.scope', 'sync:read');
         $tokens = $this->client->clientCredentialsToken($scope);
 
         $ttl = max(60, $tokens->expiresAt()->getTimestamp() - time() - 60);
@@ -41,7 +41,7 @@ class ClientCredentialsManager
 
     private function cache(): Repository
     {
-        $store = config('raccount-sso.directory.cache_store');
+        $store = config('reducates-account-sso.directory.cache_store');
 
         return $this->cacheFactory->store($store);
     }

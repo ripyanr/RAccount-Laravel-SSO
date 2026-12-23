@@ -1,6 +1,6 @@
 <?php
 
-namespace Raccount\Sso\Client\Dto;
+namespace ReducatesAccount\Sso\Client\Dto;
 
 use Carbon\CarbonImmutable;
 

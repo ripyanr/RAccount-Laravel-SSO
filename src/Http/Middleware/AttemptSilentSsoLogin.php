@@ -1,6 +1,6 @@
 <?php
 
-namespace Raccount\Sso\Http\Middleware;
+namespace ReducatesAccount\Sso\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
@@ -18,8 +18,6 @@ class AttemptSilentSsoLogin
      * @var list<string>
      */
     private const DEFAULT_EXCLUDED_PATHS = [
-        'raccount',
-        'raccount/*',
         'reducates-account',
         'reducates-account/*',
         'login',
@@ -40,10 +38,10 @@ class AttemptSilentSsoLogin
 
     public function handle(Request $request, Closure $next): Response
     {
-        if (config('raccount-sso.silent.enabled', true) !== true
-            || blank(config('raccount-sso.server.base_url'))
-            || blank(config('raccount-sso.client.id'))
-            || ! Route::has('raccount.silent')) {
+        if (config('reducates-account-sso.silent.enabled', true) !== true
+            || blank(config('reducates-account-sso.server.base_url'))
+            || blank(config('reducates-account-sso.client.id'))
+            || ! Route::has('reducates-account.silent')) {
             return $next($request);
         }
 
@@ -83,8 +81,8 @@ class AttemptSilentSsoLogin
             return $next($request);
         }
 
-        $checkedCookieName = (string) config('raccount-sso.silent.checked_cookie', 'raccount_sso_checked');
-        $hintCookieName = (string) config('raccount-sso.silent.hint_cookie', 'raccount_sso_epoch');
+        $checkedCookieName = (string) config('reducates-account-sso.silent.checked_cookie', 'reducates_account_sso_checked');
+        $hintCookieName = (string) config('reducates-account-sso.silent.hint_cookie', 'reducates_account_sso_epoch');
 
         $checked = $request->cookie($checkedCookieName);
         $checked = is_string($checked) ? $checked : null;
@@ -93,11 +91,11 @@ class AttemptSilentSsoLogin
         $hint = is_string($hint) ? $hint : null;
 
         if ($hint !== null && $hint !== '' && $hint !== $checked) {
-            return redirect()->route('raccount.silent', ['next' => $request->getRequestUri()]);
+            return redirect()->route('reducates-account.silent', ['next' => $request->getRequestUri()]);
         }
 
         if ($checked === null || $checked === '') {
-            return redirect()->route('raccount.silent', ['next' => $request->getRequestUri()]);
+            return redirect()->route('reducates-account.silent', ['next' => $request->getRequestUri()]);
         }
 
         return $next($request);
@@ -107,19 +105,19 @@ class AttemptSilentSsoLogin
     {
         $routeName = $request->route()?->getName();
 
-        if (is_string($routeName) && Str::is(['raccount.*', 'reducates-account.*'], $routeName)) {
+        if (is_string($routeName) && Str::is('reducates-account.*', $routeName)) {
             return true;
         }
 
         $patterns = self::DEFAULT_EXCLUDED_PATHS;
-        $prefix = trim((string) config('raccount-sso.routes.prefix', 'raccount'), '/');
+        $prefix = trim((string) config('reducates-account-sso.routes.prefix', 'reducates-account'), '/');
 
         if ($prefix !== '') {
             $patterns[] = $prefix;
             $patterns[] = $prefix.'/*';
         }
 
-        foreach ((array) config('raccount-sso.silent.except', []) as $pattern) {
+        foreach ((array) config('reducates-account-sso.silent.except', []) as $pattern) {
             if (is_string($pattern) && $pattern !== '') {
                 $patterns[] = ltrim($pattern, '/');
             }

@@ -1,16 +1,16 @@
 <?php
 
-namespace Raccount\Sso\Commands;
+namespace ReducatesAccount\Sso\Commands;
 
 use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Console\Command;
-use Raccount\Sso\Directory\DirectorySyncService;
-use Raccount\Sso\Exceptions\RaccountException;
+use ReducatesAccount\Sso\Directory\DirectorySyncService;
+use ReducatesAccount\Sso\Exceptions\ReducatesAccountException;
 
 final class SyncDirectoryCommand extends Command
 {
-    protected $signature = 'raccount:directory:sync
+    protected $signature = 'reducates-account:directory:sync
                             {--since= : ISO-8601 timestamp; only sync records updated at or after it}';
 
     protected $description = 'Walk the Reducates Account directory (M2M) and fire DirectoryUserRetrieved per record';
@@ -36,7 +36,7 @@ final class SyncDirectoryCommand extends Command
             $service->users($since)->each(static function () use (&$count): void {
                 $count++;
             });
-        } catch (RaccountException $exception) {
+        } catch (ReducatesAccountException $exception) {
             $this->components->error('Directory sync failed: '.$exception->getMessage());
 
             return self::FAILURE;

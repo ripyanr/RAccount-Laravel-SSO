@@ -1,8 +1,8 @@
 <?php
 
-namespace Raccount\Sso\Exceptions;
+namespace ReducatesAccount\Sso\Exceptions;
 
-final class UserInfoFailed extends RaccountException
+final class UserInfoFailed extends ReducatesAccountException
 {
     public function __construct(
         string $message,

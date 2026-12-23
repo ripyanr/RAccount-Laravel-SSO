@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('raccount_webhook_events', function (Blueprint $table): void {
+        Schema::create('reducates_account_webhook_events', function (Blueprint $table): void {
             $table->ulid('event_id')->primary();
             $table->string('event_type', 64);
             $table->json('payload')->nullable();
@@ -19,6 +19,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('raccount_webhook_events');
+        Schema::dropIfExists('reducates_account_webhook_events');
     }
 };

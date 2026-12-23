@@ -1,16 +1,16 @@
 <?php
 
-namespace Raccount\Sso\Http\Controllers;
+namespace ReducatesAccount\Sso\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Raccount\Sso\Client\RaccountClient;
-use Raccount\Sso\Flow\Pkce;
+use ReducatesAccount\Sso\Client\ReducatesAccountClient;
+use ReducatesAccount\Sso\Flow\Pkce;
 
 final class RedirectController
 {
     public function __construct(
-        private readonly RaccountClient $client,
+        private readonly ReducatesAccountClient $client,
     ) {}
 
     public function __invoke(Request $request): RedirectResponse
@@ -20,7 +20,7 @@ final class RedirectController
 
     public function login(Request $request): RedirectResponse
     {
-        $configuredPrompt = config('raccount-sso.prompt');
+        $configuredPrompt = config('reducates-account-sso.prompt');
         $prompt = is_string($configuredPrompt) && $configuredPrompt !== '' ? $configuredPrompt : null;
 
         return $this->beginAuthorization($request, $prompt);
@@ -48,13 +48,13 @@ final class RedirectController
         $state = bin2hex(random_bytes(32));
         $verifier = Pkce::verifier();
 
-        $request->session()->put('raccount-sso.state', $state);
-        $request->session()->put('raccount-sso.verifier', $verifier);
+        $request->session()->put('reducates-account-sso.state', $state);
+        $request->session()->put('reducates-account-sso.verifier', $verifier);
 
         if ($silent) {
-            $request->session()->put('raccount-sso.silent', true);
+            $request->session()->put('reducates-account-sso.silent', true);
         } else {
-            $request->session()->forget('raccount-sso.silent');
+            $request->session()->forget('reducates-account-sso.silent');
         }
 
         $returnTo = $this->sanitizeReturnTo(
@@ -63,9 +63,9 @@ final class RedirectController
         );
 
         if ($returnTo !== null) {
-            $request->session()->put('raccount-sso.return_to', $returnTo);
+            $request->session()->put('reducates-account-sso.return_to', $returnTo);
         } else {
-            $request->session()->forget('raccount-sso.return_to');
+            $request->session()->forget('reducates-account-sso.return_to');
         }
 
         return redirect()->away(

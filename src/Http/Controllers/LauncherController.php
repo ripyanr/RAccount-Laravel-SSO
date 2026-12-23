@@ -1,19 +1,19 @@
 <?php
 
-namespace Raccount\Sso\Http\Controllers;
+namespace ReducatesAccount\Sso\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Raccount\Sso\Client\RaccountClient;
-use Raccount\Sso\Exceptions\RaccountException;
-use Raccount\Sso\Models\RaccountAccount;
+use ReducatesAccount\Sso\Client\ReducatesAccountClient;
+use ReducatesAccount\Sso\Exceptions\ReducatesAccountException;
+use ReducatesAccount\Sso\Models\LinkedAccount;
 
 /**
  * Same-origin source of the app launcher's list for the signed-in user.
  */
 final class LauncherController
 {
-    public function __invoke(Request $request, RaccountClient $client): JsonResponse
+    public function __invoke(Request $request, ReducatesAccountClient $client): JsonResponse
     {
         $user = $request->user();
 
@@ -21,9 +21,9 @@ final class LauncherController
             return $this->respond(['message' => 'Unauthenticated.'], 401);
         }
 
-        $account = RaccountAccount::query()
+        $account = LinkedAccount::query()
             ->forUser($user)
-            ->where('status', RaccountAccount::STATUS_ACTIVE)
+            ->where('status', LinkedAccount::STATUS_ACTIVE)
             ->first();
 
         if ($account === null) {
@@ -31,8 +31,8 @@ final class LauncherController
         }
 
         try {
-            return $this->respond(['apps' => $client->launcher($account->raccount_sub)]);
-        } catch (RaccountException $exception) {
+            return $this->respond(['apps' => $client->launcher($account->reducates_account_sub)]);
+        } catch (ReducatesAccountException $exception) {
             report($exception);
 
             return $this->respond(['apps' => []], 502);

@@ -1,13 +1,13 @@
 <?php
 
-namespace Raccount\Sso\Facades;
+namespace ReducatesAccount\Sso\Facades;
 
 use Illuminate\Support\Facades\Facade;
-use Raccount\Sso\Client\Dto\DirectoryPage;
-use Raccount\Sso\Client\Dto\IntrospectionResult;
-use Raccount\Sso\Client\Dto\TokenPair;
-use Raccount\Sso\Client\Dto\UserInfo;
-use Raccount\Sso\Client\RaccountClient;
+use ReducatesAccount\Sso\Client\Dto\DirectoryPage;
+use ReducatesAccount\Sso\Client\Dto\IntrospectionResult;
+use ReducatesAccount\Sso\Client\Dto\TokenPair;
+use ReducatesAccount\Sso\Client\Dto\UserInfo;
+use ReducatesAccount\Sso\Client\ReducatesAccountClient;
 
 /**
  * @method static string authorizationUrl(string $state, string $codeChallenge, ?string $prompt = null, array<string, scalar|null> $extraParams = [])
@@ -26,12 +26,12 @@ use Raccount\Sso\Client\RaccountClient;
  * @method static bool ping()
  * @method static list<array<string, mixed>> launcher(string $sub)
  *
- * @see RaccountClient
+ * @see ReducatesAccountClient
  */
-final class Raccount extends Facade
+final class ReducatesAccount extends Facade
 {
     protected static function getFacadeAccessor(): string
     {
-        return 'raccount-sso.client';
+        return 'reducates-account-sso.client';
     }
 }

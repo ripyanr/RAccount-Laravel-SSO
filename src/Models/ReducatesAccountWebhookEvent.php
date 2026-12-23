@@ -1,6 +1,6 @@
 <?php
 
-namespace Raccount\Sso\Models;
+namespace ReducatesAccount\Sso\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -12,9 +12,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon $received_at
  * @property Carbon|null $processed_at
  */
-class RaccountWebhookEvent extends Model
+class ReducatesAccountWebhookEvent extends Model
 {
-    protected $table = 'raccount_webhook_events';
+    protected $table = 'reducates_account_webhook_events';
 
     protected $primaryKey = 'event_id';
 

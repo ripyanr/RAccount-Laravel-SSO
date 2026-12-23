@@ -1,12 +1,12 @@
 <?php
 
 use Illuminate\Contracts\Auth\Authenticatable;
-use Raccount\Sso\Client\Dto\UserInfo;
-use Raccount\Sso\Contracts\UserResolver;
-use Raccount\Sso\Exceptions\AccountLinkageDenied;
-use Raccount\Sso\Exceptions\EmailNotVerified;
-use Raccount\Sso\Models\RaccountAccount;
-use Raccount\Sso\Tests\Fixtures\User;
+use ReducatesAccount\Sso\Client\Dto\UserInfo;
+use ReducatesAccount\Sso\Contracts\UserResolver;
+use ReducatesAccount\Sso\Exceptions\AccountLinkageDenied;
+use ReducatesAccount\Sso\Exceptions\EmailNotVerified;
+use ReducatesAccount\Sso\Models\LinkedAccount;
+use ReducatesAccount\Sso\Tests\Fixtures\User;
 
 function resolveUser(UserInfo $info): Authenticatable
 {
@@ -28,11 +28,11 @@ function userInfo(array $overrides = []): UserInfo
 
 it('returns the linked user for an existing sub and refreshes the snapshot', function (): void {
     $user = User::create(['name' => 'Old Name', 'email' => 'budi@example.com']);
-    RaccountAccount::query()->create([
-        'raccount_sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
-        'user_type' => RaccountAccount::morphTypeFor($user),
+    LinkedAccount::query()->create([
+        'reducates_account_sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
+        'user_type' => LinkedAccount::morphTypeFor($user),
         'user_id' => $user->getAuthIdentifier(),
-        'status' => RaccountAccount::STATUS_ACTIVE,
+        'status' => LinkedAccount::STATUS_ACTIVE,
         'name' => 'Old Name',
     ]);
 
@@ -40,7 +40,7 @@ it('returns the linked user for an existing sub and refreshes the snapshot', fun
 
     expect($resolved->id)->toBe($user->id);
 
-    $account = RaccountAccount::query()->where('raccount_sub', '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0')->first();
+    $account = LinkedAccount::query()->where('reducates_account_sub', '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0')->first();
 
     expect($account->name)->toBe('New Name')
         ->and($account->email)->toBe('budi@example.com');
@@ -48,29 +48,29 @@ it('returns the linked user for an existing sub and refreshes the snapshot', fun
 
 it('denies login for a suspended linked account', function (): void {
     $user = User::create(['name' => 'Budi', 'email' => 'budi@example.com']);
-    RaccountAccount::query()->create([
-        'raccount_sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
-        'user_type' => RaccountAccount::morphTypeFor($user),
+    LinkedAccount::query()->create([
+        'reducates_account_sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
+        'user_type' => LinkedAccount::morphTypeFor($user),
         'user_id' => $user->getAuthIdentifier(),
-        'status' => RaccountAccount::STATUS_SUSPENDED,
+        'status' => LinkedAccount::STATUS_SUSPENDED,
     ]);
 
     resolveUser(userInfo());
 })->throws(AccountLinkageDenied::class);
 
 it('removes a stale link whose local user no longer exists', function (): void {
-    RaccountAccount::query()->create([
-        'raccount_sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
+    LinkedAccount::query()->create([
+        'reducates_account_sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
         'user_type' => (new User)->getMorphClass(),
         'user_id' => 99999,
-        'status' => RaccountAccount::STATUS_ACTIVE,
+        'status' => LinkedAccount::STATUS_ACTIVE,
     ]);
 
     $resolved = resolveUser(userInfo());
 
     expect($resolved)->toBeInstanceOf(User::class)
         ->and($resolved->email)->toBe('budi@example.com')
-        ->and(RaccountAccount::query()->where('user_id', 99999)->exists())->toBeFalse();
+        ->and(LinkedAccount::query()->where('user_id', 99999)->exists())->toBeFalse();
 });
 
 it('rejects an unverified email when required', function (): void {
@@ -88,28 +88,28 @@ it('links an existing local user with a matching verified email', function (): v
 
     expect($resolved->id)->toBe($user->id);
 
-    expect(RaccountAccount::query()
-        ->where('raccount_sub', '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0')
+    expect(LinkedAccount::query()
+        ->where('reducates_account_sub', '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0')
         ->where('user_id', $user->id)
         ->exists())->toBeTrue();
 });
 
 it('denies linking an existing email when auto-link is disabled', function (): void {
-    config()->set('raccount-sso.user.auto_link_verified_email', false);
+    config()->set('reducates-account-sso.user.auto_link_verified_email', false);
     User::create(['name' => 'Budi', 'email' => 'budi@example.com']);
 
     resolveUser(userInfo());
 })->throws(AccountLinkageDenied::class);
 
-it('refuses to auto-link an existing local user when the RAccount email is unverified', function (): void {
-    config()->set('raccount-sso.user.require_verified_email', false);
+it('refuses to auto-link an existing local user when the Reducates Account email is unverified', function (): void {
+    config()->set('reducates-account-sso.user.require_verified_email', false);
 
     $user = User::create(['name' => 'Budi', 'email' => 'budi@example.com']);
 
     expect(fn () => resolveUser(userInfo(['email_verified' => false])))->toThrow(AccountLinkageDenied::class);
 
-    expect(RaccountAccount::query()
-        ->where('raccount_sub', '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0')
+    expect(LinkedAccount::query()
+        ->where('reducates_account_sub', '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0')
         ->where('user_id', $user->id)
         ->exists())->toBeFalse();
 });
@@ -120,11 +120,11 @@ it('provisions a new local user with mapped attributes', function (): void {
     expect($resolved)->toBeInstanceOf(User::class)
         ->and($resolved->name)->toBe('Budi Santoso')
         ->and($resolved->email)->toBe('budi@example.com')
-        ->and(RaccountAccount::query()->where('raccount_sub', $resolved ? '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0' : '')->exists())->toBeTrue();
+        ->and(LinkedAccount::query()->where('reducates_account_sub', $resolved ? '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0' : '')->exists())->toBeTrue();
 });
 
 it('honours a custom attribute map', function (): void {
-    config()->set('raccount-sso.user.attributes', ['name' => 'name']);
+    config()->set('reducates-account-sso.user.attributes', ['name' => 'name']);
 
     $resolved = resolveUser(userInfo());
 

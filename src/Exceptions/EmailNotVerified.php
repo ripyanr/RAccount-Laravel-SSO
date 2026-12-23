@@ -1,5 +1,5 @@
 <?php
 
-namespace Raccount\Sso\Exceptions;
+namespace ReducatesAccount\Sso\Exceptions;
 
 final class EmailNotVerified extends AccountLinkageDenied {}

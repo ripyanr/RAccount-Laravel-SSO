@@ -1,6 +1,6 @@
 <?php
 
-namespace Raccount\Sso\Client;
+namespace ReducatesAccount\Sso\Client;
 
 use Closure;
 use DateTimeInterface;
@@ -8,18 +8,18 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
-use Raccount\Sso\Client\Dto\DirectoryPage;
-use Raccount\Sso\Client\Dto\IntrospectionResult;
-use Raccount\Sso\Client\Dto\TokenPair;
-use Raccount\Sso\Client\Dto\UserInfo;
-use Raccount\Sso\Exceptions\ConfigurationInvalid;
-use Raccount\Sso\Exceptions\InvalidGrant;
-use Raccount\Sso\Exceptions\RateLimited;
-use Raccount\Sso\Exceptions\RequestFailed;
-use Raccount\Sso\Exceptions\TokenExchangeFailed;
-use Raccount\Sso\Exceptions\UserInfoFailed;
+use ReducatesAccount\Sso\Client\Dto\DirectoryPage;
+use ReducatesAccount\Sso\Client\Dto\IntrospectionResult;
+use ReducatesAccount\Sso\Client\Dto\TokenPair;
+use ReducatesAccount\Sso\Client\Dto\UserInfo;
+use ReducatesAccount\Sso\Exceptions\ConfigurationInvalid;
+use ReducatesAccount\Sso\Exceptions\InvalidGrant;
+use ReducatesAccount\Sso\Exceptions\RateLimited;
+use ReducatesAccount\Sso\Exceptions\RequestFailed;
+use ReducatesAccount\Sso\Exceptions\TokenExchangeFailed;
+use ReducatesAccount\Sso\Exceptions\UserInfoFailed;
 
-class RaccountClient
+class ReducatesAccountClient
 {
     public function __construct(
         private readonly Factory $factory,
@@ -108,8 +108,8 @@ class RaccountClient
         $core = array_filter([
             'response_type' => 'code',
             'client_id' => $this->clientId(),
-            'redirect_uri' => (string) config('raccount-sso.client.redirect_uri'),
-            'scope' => implode(' ', (array) config('raccount-sso.scopes', ['profile', 'email'])),
+            'redirect_uri' => (string) config('reducates-account-sso.client.redirect_uri'),
+            'scope' => implode(' ', (array) config('reducates-account-sso.scopes', ['profile', 'email'])),
             'state' => $state,
             'code_challenge' => $codeChallenge,
             'code_challenge_method' => 'S256',
@@ -169,7 +169,7 @@ class RaccountClient
     {
         $response = $this->tokenRequest([
             'grant_type' => 'authorization_code',
-            'redirect_uri' => (string) config('raccount-sso.client.redirect_uri'),
+            'redirect_uri' => (string) config('reducates-account-sso.client.redirect_uri'),
             'code' => $code,
             'code_verifier' => $codeVerifier,
         ]);
@@ -281,8 +281,8 @@ class RaccountClient
      */
     private function send(Closure $attempt, ?int $maxAttempts = null): Response
     {
-        $maxAttempts = max(1, $maxAttempts ?? (int) config('raccount-sso.http.attempts', 3));
-        $backoffMs = max(0, (int) config('raccount-sso.http.backoff_ms', 200));
+        $maxAttempts = max(1, $maxAttempts ?? (int) config('reducates-account-sso.http.attempts', 3));
+        $backoffMs = max(0, (int) config('reducates-account-sso.http.backoff_ms', 200));
 
         for ($attemptNumber = 1; ; $attemptNumber++) {
             try {
@@ -324,25 +324,25 @@ class RaccountClient
     private function http(): PendingRequest
     {
         return $this->factory
-            ->timeout((int) config('raccount-sso.http.timeout', 10))
-            ->connectTimeout((int) config('raccount-sso.http.connect_timeout', 10));
+            ->timeout((int) config('reducates-account-sso.http.timeout', 10))
+            ->connectTimeout((int) config('reducates-account-sso.http.connect_timeout', 10));
     }
 
     private function baseUrl(): string
     {
-        $base = rtrim((string) config('raccount-sso.server.base_url'), '/');
+        $base = rtrim((string) config('reducates-account-sso.server.base_url'), '/');
 
         if ($base === '') {
-            throw new ConfigurationInvalid('raccount-sso.server.base_url is not configured.');
+            throw new ConfigurationInvalid('reducates-account-sso.server.base_url is not configured.');
         }
 
         $scheme = (string) (parse_url($base, PHP_URL_SCHEME) ?: 'https');
         $allowInsecure = config('app.env') === 'local'
-            && config('raccount-sso.server.allow_insecure') === true;
+            && config('reducates-account-sso.server.allow_insecure') === true;
 
         if ($scheme !== 'https' && ! $allowInsecure) {
             throw new ConfigurationInvalid(
-                "raccount-sso.server.base_url must use HTTPS (got `{$scheme}://`). Plain HTTP is only allowed in local development with server.allow_insecure enabled.",
+                "reducates-account-sso.server.base_url must use HTTPS (got `{$scheme}://`). Plain HTTP is only allowed in local development with server.allow_insecure enabled.",
             );
         }
 
@@ -351,7 +351,7 @@ class RaccountClient
 
     private function url(string $pathConfigKey, string $default = ''): string
     {
-        return $this->baseUrl().'/'.ltrim((string) config("raccount-sso.server.{$pathConfigKey}", $default), '/');
+        return $this->baseUrl().'/'.ltrim((string) config("reducates-account-sso.server.{$pathConfigKey}", $default), '/');
     }
 
     /**
@@ -375,10 +375,10 @@ class RaccountClient
 
     private function clientId(): string
     {
-        $id = (string) config('raccount-sso.client.id');
+        $id = (string) config('reducates-account-sso.client.id');
 
         if ($id === '') {
-            throw new ConfigurationInvalid('raccount-sso.client.id is not configured.');
+            throw new ConfigurationInvalid('reducates-account-sso.client.id is not configured.');
         }
 
         return $id;
@@ -386,10 +386,10 @@ class RaccountClient
 
     private function clientSecret(): string
     {
-        $secret = (string) config('raccount-sso.client.secret');
+        $secret = (string) config('reducates-account-sso.client.secret');
 
         if ($secret === '') {
-            throw new ConfigurationInvalid('raccount-sso.client.secret is not configured.');
+            throw new ConfigurationInvalid('reducates-account-sso.client.secret is not configured.');
         }
 
         return $secret;

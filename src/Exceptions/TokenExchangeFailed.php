@@ -1,8 +1,8 @@
 <?php
 
-namespace Raccount\Sso\Exceptions;
+namespace ReducatesAccount\Sso\Exceptions;
 
-class TokenExchangeFailed extends RaccountException
+class TokenExchangeFailed extends ReducatesAccountException
 {
     public function __construct(
         public readonly string $errorCode,

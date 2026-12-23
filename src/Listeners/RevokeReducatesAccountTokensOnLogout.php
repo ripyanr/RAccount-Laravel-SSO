@@ -1,11 +1,11 @@
 <?php
 
-namespace Raccount\Sso\Listeners;
+namespace ReducatesAccount\Sso\Listeners;
 
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Support\Facades\Log;
-use Raccount\Sso\Models\RaccountAccount;
-use Raccount\Sso\Tokens\TokenService;
+use ReducatesAccount\Sso\Models\LinkedAccount;
+use ReducatesAccount\Sso\Tokens\TokenService;
 use Throwable;
 
 /**
@@ -14,7 +14,7 @@ use Throwable;
  * tokens prior to Auth::logout(), so this listener performs no duplicate HTTP
  * revocation when tokens are already cleared.
  */
-final class RevokeRaccountTokensOnLogout
+final class RevokeReducatesAccountTokensOnLogout
 {
     public function __construct(
         private readonly TokenService $tokens,
@@ -27,9 +27,9 @@ final class RevokeRaccountTokensOnLogout
         }
 
         try {
-            $account = RaccountAccount::query()->forUser($event->user)->first();
+            $account = LinkedAccount::query()->forUser($event->user)->first();
         } catch (Throwable $exception) {
-            Log::warning('raccount-sso: could not load linked account during logout.', ['exception' => $exception->getMessage()]);
+            Log::warning('reducates-account-sso: could not load linked account during logout.', ['exception' => $exception->getMessage()]);
 
             return;
         }

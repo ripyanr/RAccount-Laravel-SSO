@@ -1,31 +1,31 @@
 <?php
 
-namespace Raccount\Sso\Tokens;
+namespace ReducatesAccount\Sso\Tokens;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Raccount\Sso\Client\Dto\TokenPair;
-use Raccount\Sso\Client\Dto\UserInfo;
-use Raccount\Sso\Client\RaccountClient;
-use Raccount\Sso\Exceptions\InvalidGrant;
-use Raccount\Sso\Exceptions\RaccountException;
-use Raccount\Sso\Models\RaccountAccount;
+use ReducatesAccount\Sso\Client\Dto\TokenPair;
+use ReducatesAccount\Sso\Client\Dto\UserInfo;
+use ReducatesAccount\Sso\Client\ReducatesAccountClient;
+use ReducatesAccount\Sso\Exceptions\InvalidGrant;
+use ReducatesAccount\Sso\Exceptions\ReducatesAccountException;
+use ReducatesAccount\Sso\Models\LinkedAccount;
 
 class TokenService
 {
     public function __construct(
-        private readonly RaccountClient $client,
+        private readonly ReducatesAccountClient $client,
     ) {}
 
-    public function storeFor(Authenticatable $user, UserInfo $userinfo, TokenPair $tokens): RaccountAccount
+    public function storeFor(Authenticatable $user, UserInfo $userinfo, TokenPair $tokens): LinkedAccount
     {
-        return DB::transaction(function () use ($user, $userinfo, $tokens): RaccountAccount {
-            /** @var RaccountAccount $account */
-            $account = RaccountAccount::query()->updateOrCreate(
-                ['raccount_sub' => $userinfo->sub],
+        return DB::transaction(function () use ($user, $userinfo, $tokens): LinkedAccount {
+            /** @var LinkedAccount $account */
+            $account = LinkedAccount::query()->updateOrCreate(
+                ['reducates_account_sub' => $userinfo->sub],
                 [
-                    'user_type' => RaccountAccount::morphTypeFor($user),
+                    'user_type' => LinkedAccount::morphTypeFor($user),
                     'user_id' => $user->getAuthIdentifier(),
                     'email' => $userinfo->email,
                     'name' => $userinfo->name,
@@ -34,7 +34,7 @@ class TokenService
                     'access_token' => $tokens->accessToken,
                     'refresh_token' => $tokens->refreshToken,
                     'access_expires_at' => $tokens->expiresAt(),
-                    'status' => RaccountAccount::STATUS_ACTIVE,
+                    'status' => LinkedAccount::STATUS_ACTIVE,
                     'last_login_at' => now(),
                 ],
             );
@@ -50,7 +50,7 @@ class TokenService
      *
      * @throws InvalidGrant
      */
-    public function refresh(RaccountAccount $account): TokenPair
+    public function refresh(LinkedAccount $account): TokenPair
     {
         if ($account->refresh_token === null) {
             throw new InvalidGrant('No refresh token is stored for this account.');
@@ -77,7 +77,7 @@ class TokenService
      * Best-effort revocation of both tokens; local secrets are dropped
      * regardless of the server outcome.
      */
-    public function revokeAll(RaccountAccount $account): void
+    public function revokeAll(LinkedAccount $account): void
     {
         try {
             if ($account->refresh_token !== null) {
@@ -87,14 +87,14 @@ class TokenService
             if ($account->access_token !== null) {
                 $this->client->revoke($account->access_token, 'access_token');
             }
-        } catch (RaccountException $exception) {
-            Log::warning('raccount-sso: token revocation failed.', ['exception' => (string) $exception]);
+        } catch (ReducatesAccountException $exception) {
+            Log::warning('reducates-account-sso: token revocation failed.', ['exception' => (string) $exception]);
         }
 
         $this->clearTokens($account);
     }
 
-    private function clearTokens(RaccountAccount $account): void
+    private function clearTokens(LinkedAccount $account): void
     {
         $account->forceFill([
             'access_token' => null,

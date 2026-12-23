@@ -8,7 +8,7 @@ in with Reducates Account, what can go wrong, and how token refresh works afterw
 ```text
 Browser                     Laravel app                          Reducates Account server
 -------                     ------------                          ---------------
-  |  GET /raccount/redirect        |                                     |
+  |  GET /reducates-account/redirect        |                                     |
   |------------------------------->|                                     |
   |                                | generate state (32 random bytes)   |
   |                                | generate PKCE verifier + S256      |
@@ -21,9 +21,9 @@ Browser                     Laravel app                          Reducates Accou
   |                                |                        user signs in |
   |                                |                        consent screen|
   |<-----------------------------------------------------------------------|
-  |  302 -> https://your-app/raccount/callback?code=...&state=...        |
+  |  302 -> https://your-app/reducates-account/callback?code=...&state=...        |
   |------------------------------->|                                     |
-  |  GET /raccount/callback         |                                     |
+  |  GET /reducates-account/callback         |                                     |
   |                                | pull + forget state & verifier      |
   |                                | compare state (hash_equals)        |
   |                                | POST /oauth/token (code,           |
@@ -46,9 +46,9 @@ Browser                     Laravel app                          Reducates Accou
 
 | Route | Name | Purpose |
 | --- | --- | --- |
-| `GET /raccount/redirect` | `raccount.login` | Starts the flow. Link your "Login with Reducates Account" button here (`<x-raccount::button />` does this for you). |
-| `GET /raccount/callback` | `raccount.callback` | Handles the authorization server's redirect. |
-| `GET /raccount/logout` | `raccount.logout` | Local logout + best-effort token revocation. Registered only when `routes.logout_enabled` is `true`. |
+| `GET /reducates-account/redirect` | `reducates-account.login` | Starts the flow. Link your "Login with Reducates Account" button here (`<x-reducates-account::button />` does this for you). |
+| `GET /reducates-account/callback` | `reducates-account.callback` | Handles the authorization server's redirect. |
+| `GET /reducates-account/logout` | `reducates-account.logout` | Local logout + best-effort token revocation. Registered only when `routes.logout_enabled` is `true`. |
 
 All three run inside the `web` middleware group (configurable via `routes.middleware`). The prefix
 is configurable via `routes.prefix`.
@@ -57,9 +57,9 @@ is configurable via `routes.prefix`.
 
 | Key | Written by | Lifetime |
 | --- | --- | --- |
-| `raccount-sso.state` | redirect | Single use — pulled (deleted) by the callback |
-| `raccount-sso.verifier` | redirect | Single use — pulled (deleted) by the callback |
-| `raccount-sso.error` | callback / middleware | Flash — one request, for your login page to display |
+| `reducates-account-sso.state` | redirect | Single use — pulled (deleted) by the callback |
+| `reducates-account-sso.verifier` | redirect | Single use — pulled (deleted) by the callback |
+| `reducates-account-sso.error` | callback / middleware | Flash — one request, for your login page to display |
 
 Because both values are *pulled* on the callback request, a second visit to the callback URL (a
 refresh, a replayed bookmark) can never complete the exchange — the state comparison fails and the
@@ -74,7 +74,7 @@ and the PKCE verifier.
 2. **Callback, authorization error.** If Reducates Account redirects back with an `error` query parameter
    (for example `error=access_denied` when the user rejected consent, or `access_denied` when an
    admin revoked the client), the callback flashes `error_description` (or `error`) to the
-   `raccount-sso.error` session key and redirects to the route named by
+   `reducates-account-sso.error` session key and redirects to the route named by
    `redirects.on_error`. No exception is thrown; show the flash message on your login page.
 3. **Callback, state mismatch.** Missing/unknown `state`, a missing session verifier, or a
    non-matching comparison (constant-time via `hash_equals`) aborts with **419**. This is the CSRF
@@ -86,7 +86,7 @@ and the PKCE verifier.
 5. **Userinfo.** The access token is exchanged for claims at `/api/v1/userinfo`
    (`sub`, `name`, `picture`, `email`, `email_verified`, `updated_at`).
 6. **Resolution.** The bound `UserResolver` (default: `DefaultUserResolver`) maps the identity to a
-   local user inside a `lockForUpdate` transaction keyed on `raccount_sub`:
+   local user inside a `lockForUpdate` transaction keyed on `reducates_account_sub`:
    - Existing active link → return the linked user, refresh the profile snapshot.
    - Existing link with status `suspended`/`deleted` → `AccountLinkageDenied`.
    - Stale link (local user deleted) → link row removed, continue as first login.
@@ -97,7 +97,7 @@ and the PKCE verifier.
    - Otherwise → JIT-provision a local user from `user.attributes`.
 
    **`AccountLinkageDenied` (and its subclass `EmailNotVerified`) is handled gracefully**: the
-   message is flashed to `raccount-sso.error` and the user is redirected to the route named by
+   message is flashed to `reducates-account-sso.error` and the user is redirected to the route named by
    `redirects.on_error` — no 500, no leaked exception details.
 7. **Login.** Tokens are persisted encrypted (see below), `Auth::login()` runs, the session ID is
    regenerated (session fixation defense), and the user lands on `redirect()->intended()` — i.e.
@@ -106,9 +106,9 @@ and the PKCE verifier.
 
 ## Logout
 
-`GET /raccount/logout` (`raccount.logout`):
+`GET /reducates-account/logout` (`reducates-account.logout`):
 
-1. Looks up the user's `raccount_accounts` row.
+1. Looks up the user's `reducates_account_accounts` row.
 2. Best-effort revokes the refresh token, then the access token, at `/oauth/revoke`. Failures
    (network, 4xx) are logged as warnings and swallowed — logout must never be blocked by the
    identity server being down.
@@ -124,7 +124,7 @@ kill-off, are discussed in [security.md](security.md#session--token-lifetime).
 
 ## Token storage
 
-The callback persists a `RaccountAccount` row (keyed uniquely on `raccount_sub`, morph-linked to
+The callback persists a `LinkedAccount` row (keyed uniquely on `reducates_account_sub`, morph-linked to
 your user): profile snapshot, granted scopes, `access_token`, `refresh_token`, and
 `access_expires_at`. Both token columns use Laravel's `encrypted` cast — at rest they are
 ciphertext keyed to `APP_KEY`. Access tokens live roughly 15 minutes (`expires_in` is 900s by
@@ -136,12 +136,12 @@ Call `TokenService::refresh()` when you need a live access token for an API call
 
 ```php
 use Illuminate\Support\Facades\Auth;
-use Raccount\Sso\Exceptions\InvalidGrant;
-use Raccount\Sso\Models\RaccountAccount;
-use Raccount\Sso\Tokens\TokenService;
+use ReducatesAccount\Sso\Exceptions\InvalidGrant;
+use ReducatesAccount\Sso\Models\LinkedAccount;
+use ReducatesAccount\Sso\Tokens\TokenService;
 
-/** @var RaccountAccount $account */
-$account = RaccountAccount::query()->forUser($user)->firstOrFail();
+/** @var LinkedAccount $account */
+$account = LinkedAccount::query()->forUser($user)->firstOrFail();
 
 try {
     $tokens = app(TokenService::class)->refresh($account);
@@ -153,7 +153,7 @@ try {
     // Contract: log the user out and start a new authorization flow.
     // NEVER retry the same grant — it will fail forever.
     Auth::logout();
-    return redirect()->route('raccount.login');
+    return redirect()->route('reducates-account.login');
 }
 ```
 
@@ -165,16 +165,16 @@ before rethrowing, so the next login starts clean. See also
 
 ## Error display on the login page
 
-Every user-facing failure path funnels into one convention — a flashed `raccount-sso.error`
+Every user-facing failure path funnels into one convention — a flashed `reducates-account-sso.error`
 message plus a redirect to the route named by `redirects.on_error`. Display it wherever you render
 your login form:
 
 ```blade
-@if (session('raccount-sso.error'))
+@if (session('reducates-account-sso.error'))
     <div class="alert alert-danger" role="alert">
-        {{ session('raccount-sso.error') }}
+        {{ session('reducates-account-sso.error') }}
     </div>
 @endif
 
-<x-raccount::button class="btn btn-primary" />
+<x-reducates-account::button class="btn btn-primary" />
 ```

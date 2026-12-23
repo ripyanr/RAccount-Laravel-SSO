@@ -1,14 +1,14 @@
 <?php
 
-namespace Raccount\Sso\Http\Controllers;
+namespace ReducatesAccount\Sso\Http\Controllers;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Raccount\Sso\Contracts\LauncherAccess;
-use Raccount\Sso\Exceptions\ConfigurationInvalid;
-use Raccount\Sso\Launcher\AccessProbeVerifier;
-use Raccount\Sso\Models\RaccountAccount;
+use ReducatesAccount\Sso\Contracts\LauncherAccess;
+use ReducatesAccount\Sso\Exceptions\ConfigurationInvalid;
+use ReducatesAccount\Sso\Launcher\AccessProbeVerifier;
+use ReducatesAccount\Sso\Models\LinkedAccount;
 
 /**
  * Answers Reducates Account when it asks whether a user can open this
@@ -19,8 +19,8 @@ final class LauncherAccessController
     public function __invoke(Request $request): JsonResponse
     {
         $verifier = new AccessProbeVerifier(
-            (string) config('raccount-sso.client.id'),
-            (string) config('raccount-sso.client.secret'),
+            (string) config('reducates-account-sso.client.id'),
+            (string) config('reducates-account-sso.client.secret'),
         );
 
         $sub = $request->json('sub');
@@ -36,13 +36,13 @@ final class LauncherAccessController
 
     private function pathFor(string $sub): ?string
     {
-        $class = (string) config('raccount-sso.launcher.access');
+        $class = (string) config('reducates-account-sso.launcher.access');
 
         if ($class === '') {
             return null;
         }
 
-        $account = RaccountAccount::query()->where('raccount_sub', $sub)->first();
+        $account = LinkedAccount::query()->where('reducates_account_sub', $sub)->first();
         $user = null;
 
         if ($account !== null) {
@@ -57,7 +57,7 @@ final class LauncherAccessController
         $access = app($class);
 
         if (! $access instanceof LauncherAccess) {
-            throw new ConfigurationInvalid('raccount-sso.launcher.access must implement '.LauncherAccess::class.'.');
+            throw new ConfigurationInvalid('reducates-account-sso.launcher.access must implement '.LauncherAccess::class.'.');
         }
 
         $path = $access->pathFor($user, $sub);
