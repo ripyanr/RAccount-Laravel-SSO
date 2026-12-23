@@ -5,8 +5,8 @@ Thanks for considering to contribute to `reducates-account/sdk`!
 ## Setting up locally
 
 ```bash
-git clone <your-fork>
-cd laravel-sso
+git clone https://github.com/ripyanr/reducates-account-sdk-laravel.git
+cd reducates-account-sdk-laravel
 composer install
 composer test
 ```
