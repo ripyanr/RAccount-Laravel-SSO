@@ -5,6 +5,12 @@ All notable changes to `reducates-account/sdk` (formerly `raccount/laravel-sso`)
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `SECURITY.md` and `docs/README.md`. README and CONTRIBUTING now point at this repository and the Reducates Account identity server. The package remains MIT-licensed.
+
 ## [0.6.0] - 2026-12-23
 
 ### Added
@@ -23,12 +29,6 @@ Upgrading: the two routes are registered by default. Until `launcher.access` is 
 ### Removed
 
 - **Breaking:** the `RACCOUNT_SSO_*` environment fallbacks, the `/raccount/*` routes, and support for `X-RAccount-*` webhook headers.
-
-## [Unreleased]
-
-### Added
-
-- `SECURITY.md` and `docs/README.md`. README and CONTRIBUTING now point at this repository and the Reducates Account identity server. The package remains MIT-licensed.
 
 ## [0.5.0] - 2026-12-22
 
