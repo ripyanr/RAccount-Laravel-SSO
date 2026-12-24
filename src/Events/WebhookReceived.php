@@ -1,8 +1,8 @@
 <?php
 
-namespace Raccount\Sso\Events;
+namespace ReducatesAccount\Sso\Events;
 
-use Raccount\Sso\Webhooks\WebhookPayload;
+use ReducatesAccount\Sso\Webhooks\WebhookPayload;
 
 final class WebhookReceived
 {

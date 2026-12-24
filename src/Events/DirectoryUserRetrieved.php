@@ -1,8 +1,8 @@
 <?php
 
-namespace Raccount\Sso\Events;
+namespace ReducatesAccount\Sso\Events;
 
-use Raccount\Sso\Client\Dto\DirectoryUser;
+use ReducatesAccount\Sso\Client\Dto\DirectoryUser;
 
 final class DirectoryUserRetrieved
 {

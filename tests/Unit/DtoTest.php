@@ -1,11 +1,11 @@
 <?php
 
 use Carbon\CarbonImmutable;
-use Raccount\Sso\Client\Dto\DirectoryPage;
-use Raccount\Sso\Client\Dto\DirectoryUser;
-use Raccount\Sso\Client\Dto\IntrospectionResult;
-use Raccount\Sso\Client\Dto\TokenPair;
-use Raccount\Sso\Client\Dto\UserInfo;
+use ReducatesAccount\Sso\Client\Dto\DirectoryPage;
+use ReducatesAccount\Sso\Client\Dto\DirectoryUser;
+use ReducatesAccount\Sso\Client\Dto\IntrospectionResult;
+use ReducatesAccount\Sso\Client\Dto\TokenPair;
+use ReducatesAccount\Sso\Client\Dto\UserInfo;
 
 it('builds a token pair from an oauth token response', function (): void {
     $now = CarbonImmutable::parse('2026-09-07T10:00:00Z');

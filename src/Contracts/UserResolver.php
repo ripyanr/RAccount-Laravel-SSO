@@ -1,10 +1,10 @@
 <?php
 
-namespace Raccount\Sso\Contracts;
+namespace ReducatesAccount\Sso\Contracts;
 
 use Illuminate\Contracts\Auth\Authenticatable;
-use Raccount\Sso\Client\Dto\UserInfo;
-use Raccount\Sso\Exceptions\AccountLinkageDenied;
+use ReducatesAccount\Sso\Client\Dto\UserInfo;
+use ReducatesAccount\Sso\Exceptions\AccountLinkageDenied;
 
 interface UserResolver
 {

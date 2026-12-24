@@ -1,5 +1,5 @@
 <?php
 
-namespace Raccount\Sso\Exceptions;
+namespace ReducatesAccount\Sso\Exceptions;
 
-final class RequestFailed extends RaccountException {}
+final class RequestFailed extends ReducatesAccountException {}

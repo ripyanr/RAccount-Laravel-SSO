@@ -1,6 +1,6 @@
 <?php
 
-use Raccount\Sso\Flow\Pkce;
+use ReducatesAccount\Sso\Flow\Pkce;
 
 it('generates valid pkce verifiers', function (): void {
     for ($i = 0; $i < 5; $i++) {

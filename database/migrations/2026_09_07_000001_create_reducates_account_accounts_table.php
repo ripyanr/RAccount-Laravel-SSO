@@ -8,9 +8,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('raccount_accounts', function (Blueprint $table): void {
+        Schema::create('reducates_account_accounts', function (Blueprint $table): void {
             $table->ulid('id')->primary();
-            $table->uuid('raccount_sub')->unique();
+            $table->uuid('reducates_account_sub')->unique();
             $table->string('user_type');
             $table->string('user_id');
             $table->index(['user_type', 'user_id']);
@@ -29,6 +29,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('raccount_accounts');
+        Schema::dropIfExists('reducates_account_accounts');
     }
 };

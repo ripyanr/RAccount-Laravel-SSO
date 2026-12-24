@@ -1,11 +1,11 @@
 <?php
 
-namespace Raccount\Sso\Http\Middleware;
+namespace ReducatesAccount\Sso\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Raccount\Sso\Exceptions\ConfigurationInvalid;
-use Raccount\Sso\Facades\Raccount;
+use ReducatesAccount\Sso\Exceptions\ConfigurationInvalid;
+use ReducatesAccount\Sso\Facades\ReducatesAccount;
 use Symfony\Component\HttpFoundation\Response;
 
 class RedirectAuthRoutesToSso
@@ -19,7 +19,7 @@ class RedirectAuthRoutesToSso
 
     public function handle(Request $request, Closure $next): Response
     {
-        $takenOver = (array) config('raccount-sso.exclusive.routes', []);
+        $takenOver = (array) config('reducates-account-sso.exclusive.routes', []);
 
         if ($takenOver === [] || $request->user() !== null || $request->route() === null) {
             return $next($request);
@@ -35,19 +35,19 @@ class RedirectAuthRoutesToSso
         $params = is_string($nextParam) && $nextParam !== '' ? ['next' => $nextParam] : [];
 
         if ($routeName === 'register') {
-            return redirect()->route('raccount.register', $params);
+            return redirect()->route('reducates-account.register', $params);
         }
 
         if (in_array($routeName, self::PASSWORD_ROUTES, true)) {
             try {
-                return redirect()->away(Raccount::forgotPasswordUrl());
+                return redirect()->away(ReducatesAccount::forgotPasswordUrl());
             } catch (ConfigurationInvalid $exception) {
-                $request->session()->flash('raccount-sso.error', $exception->getMessage());
+                $request->session()->flash('reducates-account-sso.error', $exception->getMessage());
 
-                return redirect()->route((string) config('raccount-sso.redirects.on_error', 'raccount.error'));
+                return redirect()->route((string) config('reducates-account-sso.redirects.on_error', 'reducates-account.error'));
             }
         }
 
-        return redirect()->route('raccount.login', $params);
+        return redirect()->route('reducates-account.login', $params);
     }
 }

@@ -1,6 +1,6 @@
 <?php
 
-namespace Raccount\Sso\Exceptions;
+namespace ReducatesAccount\Sso\Exceptions;
 
 /**
  * The refresh token (or authorization code) is expired, already used, or its

@@ -1,14 +1,14 @@
 <?php
 
-namespace Raccount\Sso\Webhooks;
+namespace ReducatesAccount\Sso\Webhooks;
 
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
-use Raccount\Sso\Events\WebhookReceived;
-use Raccount\Sso\Models\RaccountWebhookEvent;
+use ReducatesAccount\Sso\Events\WebhookReceived;
+use ReducatesAccount\Sso\Models\ReducatesAccountWebhookEvent;
 use Throwable;
 
 final class WebhookController
@@ -22,8 +22,8 @@ final class WebhookController
         $rawBody = $request->getContent();
         $eventId = (string) $this->header($request, 'Event-Id');
 
-        $secrets = array_values(array_filter((array) config('raccount-sso.webhooks.secrets', [])));
-        $verifier = new WebhookVerifier($secrets, (int) config('raccount-sso.webhooks.tolerance', 300));
+        $secrets = array_values(array_filter((array) config('reducates-account-sso.webhooks.secrets', [])));
+        $verifier = new WebhookVerifier($secrets, (int) config('reducates-account-sso.webhooks.tolerance', 300));
 
         if ($eventId === '' || ! $verifier->verify(
             $rawBody,
@@ -32,14 +32,14 @@ final class WebhookController
         )) {
             // Permanent failure — acknowledge so the server stops retrying,
             // and record enough context to debug from the application log.
-            Log::warning('raccount-sso: webhook delivery rejected (signature/timestamp/event id).', [
+            Log::warning('reducates-account-sso: webhook delivery rejected (signature/timestamp/event id).', [
                 'event_id' => $eventId,
             ]);
 
             return new Response('', 200);
         }
 
-        $claim = RaccountWebhookEvent::query()->find($eventId);
+        $claim = ReducatesAccountWebhookEvent::query()->find($eventId);
 
         if ($claim !== null && $claim->processed_at !== null) {
             return new Response('', 200);
@@ -47,14 +47,14 @@ final class WebhookController
 
         if ($claim === null) {
             try {
-                $claim = RaccountWebhookEvent::query()->create([
+                $claim = ReducatesAccountWebhookEvent::query()->create([
                     'event_id' => $eventId,
                     'event_type' => (string) $this->header($request, 'Event-Type'),
                     'payload' => json_decode($rawBody, true),
                     'received_at' => now(),
                 ]);
             } catch (UniqueConstraintViolationException) {
-                $claim = RaccountWebhookEvent::query()->findOrFail($eventId);
+                $claim = ReducatesAccountWebhookEvent::query()->findOrFail($eventId);
             }
         }
 
@@ -83,7 +83,6 @@ final class WebhookController
 
     private function header(Request $request, string $field): ?string
     {
-        return $request->header('X-Reducates-Account-'.$field)
-            ?? $request->header('X-RAccount-'.$field);
+        return $request->header('X-Reducates-Account-'.$field);
     }
 }

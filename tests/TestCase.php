@@ -1,11 +1,11 @@
 <?php
 
-namespace Raccount\Sso\Tests;
+namespace ReducatesAccount\Sso\Tests;
 
 use Illuminate\Foundation\Application;
 use Orchestra\Testbench\TestCase as OrchestraTestCase;
-use Raccount\Sso\RaccountSsoServiceProvider;
-use Raccount\Sso\Tests\Fixtures\User;
+use ReducatesAccount\Sso\ReducatesAccountSsoServiceProvider;
+use ReducatesAccount\Sso\Tests\Fixtures\User;
 
 abstract class TestCase extends OrchestraTestCase
 {
@@ -15,7 +15,7 @@ abstract class TestCase extends OrchestraTestCase
      */
     protected function getPackageProviders($app): array
     {
-        return [RaccountSsoServiceProvider::class];
+        return [ReducatesAccountSsoServiceProvider::class];
     }
 
     /**
@@ -27,16 +27,16 @@ abstract class TestCase extends OrchestraTestCase
         $app['config']->set('database.default', 'testing');
         $app['config']->set('auth.providers.users.model', User::class);
 
-        $app['config']->set('raccount-sso.server.base_url', 'https://account.test');
-        $app['config']->set('raccount-sso.client.id', '11111111-1111-1111-1111-111111111111');
-        $app['config']->set('raccount-sso.client.secret', str_repeat('a', 64));
-        $app['config']->set('raccount-sso.client.redirect_uri', 'https://app.test/raccount/callback');
-        $app['config']->set('raccount-sso.user.model', User::class);
+        $app['config']->set('reducates-account-sso.server.base_url', 'https://account.test');
+        $app['config']->set('reducates-account-sso.client.id', '11111111-1111-1111-1111-111111111111');
+        $app['config']->set('reducates-account-sso.client.secret', str_repeat('a', 64));
+        $app['config']->set('reducates-account-sso.client.redirect_uri', 'https://app.test/reducates-account/callback');
+        $app['config']->set('reducates-account-sso.user.model', User::class);
 
         // The webhook route and its built-in listeners are registered when the
         // package provider boots, which happens before the test body runs, so
         // webhooks must be enabled here rather than from a helper.
-        $app['config']->set('raccount-sso.webhooks.enabled', true);
+        $app['config']->set('reducates-account-sso.webhooks.enabled', true);
     }
 
     protected function defineDatabaseMigrations(): void

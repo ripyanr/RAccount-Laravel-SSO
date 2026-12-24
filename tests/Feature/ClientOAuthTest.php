@@ -1,14 +1,14 @@
 <?php
 
 use Illuminate\Support\Facades\Http;
-use Raccount\Sso\Client\RaccountClient;
-use Raccount\Sso\Exceptions\ConfigurationInvalid;
-use Raccount\Sso\Exceptions\InvalidGrant;
-use Raccount\Sso\Exceptions\TokenExchangeFailed;
-use Raccount\Sso\Facades\Raccount;
+use ReducatesAccount\Sso\Client\ReducatesAccountClient;
+use ReducatesAccount\Sso\Exceptions\ConfigurationInvalid;
+use ReducatesAccount\Sso\Exceptions\InvalidGrant;
+use ReducatesAccount\Sso\Exceptions\TokenExchangeFailed;
+use ReducatesAccount\Sso\Facades\ReducatesAccount;
 
 it('builds the authorization url with pkce and scopes', function (): void {
-    $url = app(RaccountClient::class)->authorizationUrl('state-123', 'challenge-abc');
+    $url = app(ReducatesAccountClient::class)->authorizationUrl('state-123', 'challenge-abc');
 
     parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
 
@@ -16,7 +16,7 @@ it('builds the authorization url with pkce and scopes', function (): void {
         ->and($query)->toMatchArray([
             'response_type' => 'code',
             'client_id' => '11111111-1111-1111-1111-111111111111',
-            'redirect_uri' => 'https://app.test/raccount/callback',
+            'redirect_uri' => 'https://app.test/reducates-account/callback',
             'scope' => 'profile email',
             'state' => 'state-123',
             'code_challenge' => 'challenge-abc',
@@ -26,13 +26,13 @@ it('builds the authorization url with pkce and scopes', function (): void {
 });
 
 it('includes the prompt parameter when configured', function (): void {
-    $url = app(RaccountClient::class)->authorizationUrl('s', 'c', 'consent');
+    $url = app(ReducatesAccountClient::class)->authorizationUrl('s', 'c', 'consent');
 
     expect($url)->toContain('prompt=consent');
 });
 
 it('merges extra authorization params without overriding core params', function (): void {
-    $url = app(RaccountClient::class)->authorizationUrl('state-1', 'challenge-1', 'none', [
+    $url = app(ReducatesAccountClient::class)->authorizationUrl('state-1', 'challenge-1', 'none', [
         'response_mode' => 'query',
         'response_type' => 'token',
         'client_id' => 'spoofed',
@@ -51,10 +51,10 @@ it('merges extra authorization params without overriding core params', function 
 });
 
 it('signs the logout url matching golden vector 1 with a post logout redirect uri', function (): void {
-    config()->set('raccount-sso.client.id', 'client-123');
-    config()->set('raccount-sso.client.secret', 'secret-abc');
+    config()->set('reducates-account-sso.client.id', 'client-123');
+    config()->set('reducates-account-sso.client.secret', 'secret-abc');
 
-    $url = Raccount::logoutUrl('https://app.other-domain.org/', 1700000000);
+    $url = ReducatesAccount::logoutUrl('https://app.other-domain.org/', 1700000000);
     parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
 
     expect($url)->toStartWith('https://account.test/oauth/logout?')
@@ -67,13 +67,13 @@ it('signs the logout url matching golden vector 1 with a post logout redirect ur
 });
 
 it('signs the logout url matching golden vector 2 without a post logout redirect uri', function (): void {
-    config()->set('raccount-sso.client.id', 'client-123');
-    config()->set('raccount-sso.client.secret', 'secret-abc');
+    config()->set('reducates-account-sso.client.id', 'client-123');
+    config()->set('reducates-account-sso.client.secret', 'secret-abc');
 
-    $emptyUrl = Raccount::logoutUrl('', 1700000000);
+    $emptyUrl = ReducatesAccount::logoutUrl('', 1700000000);
     parse_str((string) parse_url($emptyUrl, PHP_URL_QUERY), $emptyQuery);
 
-    $nullUrl = Raccount::logoutUrl(null, 1700000000);
+    $nullUrl = ReducatesAccount::logoutUrl(null, 1700000000);
     parse_str((string) parse_url($nullUrl, PHP_URL_QUERY), $nullQuery);
 
     expect($emptyUrl)->toStartWith('https://account.test/oauth/logout?')
@@ -87,18 +87,18 @@ it('signs the logout url matching golden vector 2 without a post logout redirect
 });
 
 it('builds account, security, danger, and forgot password urls', function (): void {
-    expect(Raccount::accountUrl())->toBe('https://account.test/account')
-        ->and(Raccount::accountUrl('/custom/path'))->toBe('https://account.test/custom/path')
-        ->and(Raccount::accountUrl('custom/path'))->toBe('https://account.test/custom/path')
-        ->and(Raccount::securityUrl())->toBe('https://account.test/account/security')
-        ->and(Raccount::dangerUrl())->toBe('https://account.test/account/danger')
-        ->and(Raccount::forgotPasswordUrl())->toBe('https://account.test/forgot-password');
+    expect(ReducatesAccount::accountUrl())->toBe('https://account.test/account')
+        ->and(ReducatesAccount::accountUrl('/custom/path'))->toBe('https://account.test/custom/path')
+        ->and(ReducatesAccount::accountUrl('custom/path'))->toBe('https://account.test/custom/path')
+        ->and(ReducatesAccount::securityUrl())->toBe('https://account.test/account/security')
+        ->and(ReducatesAccount::dangerUrl())->toBe('https://account.test/account/danger')
+        ->and(ReducatesAccount::forgotPasswordUrl())->toBe('https://account.test/forgot-password');
 });
 
 it('throws ConfigurationInvalid from accountUrl when base url is unset', function (): void {
-    config()->set('raccount-sso.server.base_url', null);
+    config()->set('reducates-account-sso.server.base_url', null);
 
-    Raccount::accountUrl();
+    ReducatesAccount::accountUrl();
 })->throws(ConfigurationInvalid::class);
 
 it('exchanges an authorization code for a token pair', function (): void {
@@ -110,7 +110,7 @@ it('exchanges an authorization code for a token pair', function (): void {
         'scope' => 'profile email',
     ])]);
 
-    $pair = app(RaccountClient::class)->exchangeCode('the-code', 'the-verifier');
+    $pair = app(ReducatesAccountClient::class)->exchangeCode('the-code', 'the-verifier');
 
     expect($pair->accessToken)->toBe('at')
         ->and($pair->refreshToken)->toBe('rt');
@@ -122,7 +122,7 @@ it('exchanges an authorization code for a token pair', function (): void {
             && $body['grant_type'] === 'authorization_code'
             && $body['code'] === 'the-code'
             && $body['code_verifier'] === 'the-verifier'
-            && $body['redirect_uri'] === 'https://app.test/raccount/callback'
+            && $body['redirect_uri'] === 'https://app.test/reducates-account/callback'
             && $request->hasHeader('Authorization', 'Basic '.base64_encode('11111111-1111-1111-1111-111111111111:'.str_repeat('a', 64)));
     });
 });
@@ -133,7 +133,7 @@ it('refreshes a token and maps invalid_grant to the typed exception', function (
         'error_description' => 'The refresh token has been revoked.',
     ], 400)]);
 
-    app(RaccountClient::class)->refresh('stale-token');
+    app(ReducatesAccountClient::class)->refresh('stale-token');
 })->throws(InvalidGrant::class);
 
 it('maps other oauth errors to token exchange failures', function (): void {
@@ -142,7 +142,7 @@ it('maps other oauth errors to token exchange failures', function (): void {
         'error_description' => 'Client authentication failed.',
     ], 401)]);
 
-    app(RaccountClient::class)->clientCredentialsToken('sync:read');
+    app(ReducatesAccountClient::class)->clientCredentialsToken('sync:read');
 })->throws(TokenExchangeFailed::class);
 
 it('obtains a machine token via client credentials', function (): void {
@@ -153,7 +153,7 @@ it('obtains a machine token via client credentials', function (): void {
         'scope' => 'sync:read',
     ])]);
 
-    $pair = app(RaccountClient::class)->clientCredentialsToken('sync:read');
+    $pair = app(ReducatesAccountClient::class)->clientCredentialsToken('sync:read');
 
     expect($pair->accessToken)->toBe('m2m');
 
@@ -174,7 +174,7 @@ it('paginates the directory', function (): void {
         'next_cursor' => 'CUR1',
     ])]);
 
-    $page = app(RaccountClient::class)->directoryPage('m2m-token', null, null, 200);
+    $page = app(ReducatesAccountClient::class)->directoryPage('m2m-token', null, null, 200);
 
     expect($page->data)->toHaveCount(1)
         ->and($page->nextCursor)->toBe('CUR1');
@@ -183,5 +183,5 @@ it('paginates the directory', function (): void {
 it('resolves the client through the facade', function (): void {
     Http::fake(['account.test/api/v1/ping' => Http::response(['status' => 'ok'])]);
 
-    expect(Raccount::ping())->toBeTrue();
+    expect(ReducatesAccount::ping())->toBeTrue();
 });

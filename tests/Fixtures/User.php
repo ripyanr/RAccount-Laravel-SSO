@@ -1,6 +1,6 @@
 <?php
 
-namespace Raccount\Sso\Tests\Fixtures;
+namespace ReducatesAccount\Sso\Tests\Fixtures;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
 

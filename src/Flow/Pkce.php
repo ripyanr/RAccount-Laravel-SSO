@@ -1,6 +1,6 @@
 <?php
 
-namespace Raccount\Sso\Flow;
+namespace ReducatesAccount\Sso\Flow;
 
 final class Pkce
 {

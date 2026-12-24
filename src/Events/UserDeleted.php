@@ -1,5 +1,5 @@
 <?php
 
-namespace Raccount\Sso\Events;
+namespace ReducatesAccount\Sso\Events;
 
 final class UserDeleted extends UserEvent {}

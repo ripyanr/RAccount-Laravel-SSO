@@ -1,20 +1,20 @@
 <?php
 
-namespace Raccount\Sso\Commands;
+namespace ReducatesAccount\Sso\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
-use Raccount\Sso\Client\RaccountClient;
+use ReducatesAccount\Sso\Client\ReducatesAccountClient;
 use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Throwable;
 
 final class CheckCommand extends Command
 {
-    protected $signature = 'raccount:check';
+    protected $signature = 'reducates-account:check';
 
     protected $description = 'Verify the Reducates Account SSO configuration, database, and connectivity';
 
-    public function handle(RaccountClient $client): int
+    public function handle(ReducatesAccountClient $client): int
     {
         $failures = 0;
 
@@ -34,38 +34,36 @@ final class CheckCommand extends Command
             }
         };
 
-        $check('server.base_url configured and HTTPS', static fn (): bool => is_string(config('raccount-sso.server.base_url'))
-            && str_starts_with((string) config('raccount-sso.server.base_url'), 'https://'),
+        $check('server.base_url configured and HTTPS', static fn (): bool => is_string(config('reducates-account-sso.server.base_url'))
+            && str_starts_with((string) config('reducates-account-sso.server.base_url'), 'https://'),
             'Set REDUCATES_ACCOUNT_SSO_SERVER_URL to the HTTPS base URL of the Reducates Account server.');
 
-        $check('client.id configured', static fn (): bool => filled(config('raccount-sso.client.id')),
+        $check('client.id configured', static fn (): bool => filled(config('reducates-account-sso.client.id')),
             'Set REDUCATES_ACCOUNT_SSO_CLIENT_ID (issued by the Reducates Account admin).');
 
-        $check('client.secret configured', static fn (): bool => filled(config('raccount-sso.client.secret')),
+        $check('client.secret configured', static fn (): bool => filled(config('reducates-account-sso.client.secret')),
             'Set REDUCATES_ACCOUNT_SSO_CLIENT_SECRET (shown once at client creation).');
 
-        $check('client.redirect_uri configured', static fn (): bool => filled(config('raccount-sso.client.redirect_uri')),
+        $check('client.redirect_uri configured', static fn (): bool => filled(config('reducates-account-sso.client.redirect_uri')),
             'Set REDUCATES_ACCOUNT_SSO_REDIRECT_URI to the exact HTTPS callback registered server-side.');
 
         try {
-            $callback = route('raccount.callback');
+            $callback = route('reducates-account.callback');
         } catch (RouteNotFoundException) {
             $callback = null;
         }
 
         $check('callback route registered', static fn (): bool => is_string($callback),
-            'Enable raccount-sso.routes or register the callback route yourself.');
+            'Enable reducates-account-sso.routes or register the callback route yourself.');
 
-        $check('raccount_accounts table exists', static fn (): bool => Schema::hasTable('reducates_account_accounts')
-            || Schema::hasTable('raccount_accounts'),
+        $check('reducates_account_accounts table exists', static fn (): bool => Schema::hasTable('reducates_account_accounts'),
             'Run `php artisan migrate` after publishing the package migrations.');
 
-        $check('raccount_webhook_events table exists', static fn (): bool => Schema::hasTable('reducates_account_webhook_events')
-            || Schema::hasTable('raccount_webhook_events'),
+        $check('reducates_account_webhook_events table exists', static fn (): bool => Schema::hasTable('reducates_account_webhook_events'),
             'Run `php artisan migrate` after publishing the package migrations.');
 
-        $check('webhook secrets configured (webhooks enabled)', static fn (): bool => config('raccount-sso.webhooks.enabled') !== true
-            || count(array_filter((array) config('raccount-sso.webhooks.secrets', []))) > 0,
+        $check('webhook secrets configured (webhooks enabled)', static fn (): bool => config('reducates-account-sso.webhooks.enabled') !== true
+            || count(array_filter((array) config('reducates-account-sso.webhooks.secrets', []))) > 0,
             'Set REDUCATES_ACCOUNT_SSO_WEBHOOK_SECRET (rotate with REDUCATES_ACCOUNT_SSO_WEBHOOK_SECRET_PREVIOUS).');
 
         $check('server reachable (ping)', static fn (): bool => $client->ping(),

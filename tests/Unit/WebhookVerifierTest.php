@@ -1,6 +1,6 @@
 <?php
 
-use Raccount\Sso\Webhooks\WebhookVerifier;
+use ReducatesAccount\Sso\Webhooks\WebhookVerifier;
 
 it('accepts a correctly signed delivery within the window', function (): void {
     $body = '{"type":"user.updated"}';

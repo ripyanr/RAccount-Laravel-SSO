@@ -1,13 +1,13 @@
 <?php
 
-namespace Raccount\Sso\Commands;
+namespace ReducatesAccount\Sso\Commands;
 
 use Illuminate\Console\Command;
-use Raccount\Sso\Models\RaccountWebhookEvent;
+use ReducatesAccount\Sso\Models\ReducatesAccountWebhookEvent;
 
 final class PruneWebhookEventsCommand extends Command
 {
-    protected $signature = 'raccount:prune-webhooks {--days=30 : Delete events received more than this many days ago}';
+    protected $signature = 'reducates-account:prune-webhooks {--days=30 : Delete events received more than this many days ago}';
 
     protected $description = 'Prune processed Reducates Account webhook events';
 
@@ -15,7 +15,7 @@ final class PruneWebhookEventsCommand extends Command
     {
         $days = max(1, (int) $this->option('days'));
 
-        $deleted = RaccountWebhookEvent::query()
+        $deleted = ReducatesAccountWebhookEvent::query()
             ->where('received_at', '<', now()->subDays($days))
             ->delete();
 

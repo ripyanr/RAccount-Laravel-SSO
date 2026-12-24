@@ -2,9 +2,9 @@
 
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
-use Raccount\Sso\Directory\ClientCredentialsManager;
-use Raccount\Sso\Directory\DirectorySyncService;
-use Raccount\Sso\Events\DirectoryUserRetrieved;
+use ReducatesAccount\Sso\Directory\ClientCredentialsManager;
+use ReducatesAccount\Sso\Directory\DirectorySyncService;
+use ReducatesAccount\Sso\Events\DirectoryUserRetrieved;
 
 function directoryRecord(string $sub, string $name): array
 {
@@ -19,7 +19,7 @@ function directoryRecord(string $sub, string $name): array
 }
 
 it('walks directory pages until the cursor is exhausted', function (): void {
-    config()->set('raccount-sso.directory.enabled', true);
+    config()->set('reducates-account-sso.directory.enabled', true);
 
     Http::fake([
         'account.test/oauth/token' => Http::response([
@@ -42,7 +42,7 @@ it('walks directory pages until the cursor is exhausted', function (): void {
 });
 
 it('dispatches an event per retrieved user', function (): void {
-    config()->set('raccount-sso.directory.enabled', true);
+    config()->set('reducates-account-sso.directory.enabled', true);
     Event::fake([DirectoryUserRetrieved::class]);
 
     Http::fake([
@@ -62,7 +62,7 @@ it('dispatches an event per retrieved user', function (): void {
 });
 
 it('caches the machine token between pages', function (): void {
-    config()->set('raccount-sso.directory.enabled', true);
+    config()->set('reducates-account-sso.directory.enabled', true);
 
     Http::fake([
         'account.test/oauth/token' => Http::response([
@@ -89,7 +89,7 @@ it('caches the machine token between pages', function (): void {
 });
 
 it('flushes the cached machine token', function (): void {
-    config()->set('raccount-sso.directory.enabled', true);
+    config()->set('reducates-account-sso.directory.enabled', true);
 
     Http::fake([
         'account.test/oauth/token' => Http::sequence()

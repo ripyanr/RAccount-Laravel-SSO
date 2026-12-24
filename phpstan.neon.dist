@@ -18,7 +18,7 @@ parameters:
         # and never exists inside this package.
         -
             message: '#Class App\\Models\\User not found\.#'
-            path: src/config/raccount-sso.php
+            path: src/config/reducates-account-sso.php
 
         # Pest binds test closures to the TestCase at runtime, but without the
         # Pest PHPStan plugin `$this` inside an `it(...)` closure is resolved
@@ -33,7 +33,7 @@ parameters:
             message: '#Call to an undefined method Pest\\PendingCalls\\TestCall::expectException\(\)#'
             path: tests/Feature/ConfigDefaultTest.php
 
-        # The morph target of RaccountAccount::user() is defined by the
+        # The morph target of LinkedAccount::user() is defined by the
         # consuming application, so the primary key of `$account->user` cannot
         # be resolved statically. The fixture user always has an auto-increment
         # id column.
@@ -118,7 +118,7 @@ parameters:
             message: '#Call to an undefined method Pest\\PendingCalls\\TestCall\|Pest\\Support\\HigherOrderTapProxy::(transformHeadersToServerVars|call)\(\)#'
             path: tests/Feature/WebhookTest.php
         -
-            message: '#Access to an undefined property Raccount\\Sso\\Tests\\Fixtures\\User::\$name\.#'
+            message: '#Access to an undefined property ReducatesAccount\\Sso\\Tests\\Fixtures\\User::\$name\.#'
             path: tests/Feature/WebhookTest.php
         -
             message: '#Unable to resolve the template type TValue in call to function expect#'
@@ -131,3 +131,8 @@ parameters:
             message: '#Function directoryRecord\(\) return type has no value type specified in iterable type array\.#'
             path: tests/Feature/DirectoryTest.php
 
+        # LauncherTest drives the TestCase from closures and file-level helpers
+        # (same false positive as above).
+        -
+            message: '#Call to an undefined method Pest\\PendingCalls\\TestCall(\|Pest\\Support\\HigherOrderTapProxy)?::(get|postJson|actingAs|freezeSecond|withViewErrors|blade)\(\)#'
+            path: tests/Feature/LauncherTest.php

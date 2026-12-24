@@ -1,5 +1,5 @@
 <?php
 
-namespace Raccount\Sso\Events;
+namespace ReducatesAccount\Sso\Events;
 
 final class UserUpdated extends UserEvent {}

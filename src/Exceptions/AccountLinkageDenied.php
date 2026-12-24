@@ -1,5 +1,5 @@
 <?php
 
-namespace Raccount\Sso\Exceptions;
+namespace ReducatesAccount\Sso\Exceptions;
 
-class AccountLinkageDenied extends RaccountException {}
+class AccountLinkageDenied extends ReducatesAccountException {}

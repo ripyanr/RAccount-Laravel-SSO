@@ -1,8 +1,8 @@
 <?php
 
-namespace Raccount\Sso\Exceptions;
+namespace ReducatesAccount\Sso\Exceptions;
 
-final class RateLimited extends RaccountException
+final class RateLimited extends ReducatesAccountException
 {
     public function __construct(
         string $message,

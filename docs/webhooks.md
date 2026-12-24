@@ -7,14 +7,14 @@ deliveries, and how to write listeners.
 ## Enabling webhooks
 
 1. Ask the Reducates Account admin to configure a webhook endpoint pointing at your application:
-   `https://your-app.example.com/raccount/webhook`.
+   `https://your-app.example.com/reducates-account/webhook`.
 2. Obtain a signing secret and set it in your environment:
 
 ```env
-RACCOUNT_SSO_WEBHOOK_SECRET=whsec_...
+REDUCATES_ACCOUNT_SSO_WEBHOOK_SECRET=whsec_...
 ```
 
-3. Enable the feature in `config/raccount-sso.php` (or via the config file you published):
+3. Enable the feature in `config/reducates-account-sso.php` (or via the config file you published):
 
 ```php
 'webhooks' => [
@@ -22,7 +22,7 @@ RACCOUNT_SSO_WEBHOOK_SECRET=whsec_...
 ],
 ```
 
-When enabled, the package registers `POST raccount/webhook` (path configurable via
+When enabled, the package registers `POST reducates-account/webhook` (path configurable via
 `webhooks.path`) with `throttle:60,1` middleware. The route intentionally does **not** run in the
 `web` group, so Laravel's CSRF verification does not apply — authenticity is provided by the HMAC
 signature, not by a session token.
@@ -31,10 +31,10 @@ signature, not by a session token.
 
 | Header | Format | Purpose |
 | --- | --- | --- |
-| `X-RAccount-Signature` | `sha256=` + 64 lowercase hex chars | HMAC-SHA256 of the **raw request body** using the shared secret. |
-| `X-RAccount-Event-Id` | ULID | Unique id of the event; the deduplication key. Echoed by the package as the primary key of the `raccount_webhook_events` claim row. |
-| `X-RAccount-Event-Type` | `user.created`, `user.updated`, `user.suspended`, `user.reactivated`, `user.deleted`, `user.signed_out` | Discriminates the typed Laravel event dispatched after verification. |
-| `X-RAccount-Timestamp` | Parseable datetime | Claimed signing time; accepted within `webhooks.tolerance` (default ±300 seconds) of the receiver's clock. |
+| `X-Reducates-Account-Signature` | `sha256=` + 64 lowercase hex chars | HMAC-SHA256 of the **raw request body** using the shared secret. |
+| `X-Reducates-Account-Event-Id` | ULID | Unique id of the event; the deduplication key. Echoed by the package as the primary key of the `reducates_account_webhook_events` claim row. |
+| `X-Reducates-Account-Event-Type` | `user.created`, `user.updated`, `user.suspended`, `user.reactivated`, `user.deleted`, `user.signed_out` | Discriminates the typed Laravel event dispatched after verification. |
+| `X-Reducates-Account-Timestamp` | Parseable datetime | Claimed signing time; accepted within `webhooks.tolerance` (default ±300 seconds) of the receiver's clock. |
 
 ## Payload shape
 
@@ -82,7 +82,7 @@ append-only side effects (sending an email, incrementing a counter) directly in 
 listener, or guard those side effects with your own deduplication.
 
 The package enforces at-least-once semantics with **two-phase claim processing** on the
-`raccount_webhook_events` table:
+`reducates_account_webhook_events` table:
 
 1. **Claim.** After verification, the row is looked up by event id (`received_at` set). If a claim
    already exists **with `processed_at` set**, the delivery is a duplicate of a fully-processed
@@ -111,28 +111,28 @@ exception).
 
 ## Events dispatched
 
-| Event class | Trigger (`X-RAccount-Event-Type`) |
+| Event class | Trigger (`X-Reducates-Account-Event-Type`) |
 | --- | --- |
-| `Raccount\Sso\Events\WebhookReceived` | Every verified delivery, including types with no dedicated event. |
-| `Raccount\Sso\Events\UserCreated` | `user.created` |
-| `Raccount\Sso\Events\UserUpdated` | `user.updated` |
-| `Raccount\Sso\Events\UserSuspended` | `user.suspended` |
-| `Raccount\Sso\Events\UserReactivated` | `user.reactivated` |
-| `Raccount\Sso\Events\UserDeleted` | `user.deleted` |
-| `Raccount\Sso\Events\UserSignedOut` | `user.signed_out` |
+| `ReducatesAccount\Sso\Events\WebhookReceived` | Every verified delivery, including types with no dedicated event. |
+| `ReducatesAccount\Sso\Events\UserCreated` | `user.created` |
+| `ReducatesAccount\Sso\Events\UserUpdated` | `user.updated` |
+| `ReducatesAccount\Sso\Events\UserSuspended` | `user.suspended` |
+| `ReducatesAccount\Sso\Events\UserReactivated` | `user.reactivated` |
+| `ReducatesAccount\Sso\Events\UserDeleted` | `user.deleted` |
+| `ReducatesAccount\Sso\Events\UserSignedOut` | `user.signed_out` |
 
 ## Built-in status listener
 
 With `webhooks.listeners_enabled => true` (the default), the package registers
-`Raccount\Sso\Listeners\UpdateAccountStatus` on the five lifecycle user events. It looks up
-the `raccount_accounts` row by `sub` and, if present, refreshes the `name` / `email` /
+`ReducatesAccount\Sso\Listeners\UpdateAccountStatus` on the five lifecycle user events. It looks up
+the `reducates_account_accounts` row by `sub` and, if present, refreshes the `name` / `email` /
 `picture_url` snapshot when those keys appear in `data`. The `status` column only changes
 on the four status-defining events: `user.created` and `user.reactivated` → `active`,
 `user.suspended` → `suspended`, `user.deleted` → `deleted`. A `user.updated` delivery
 updates the snapshot only — a profile edit never resurrects an account that was suspended
 or deleted server-side. Rows for unknown subjects are ignored silently. `user.signed_out`
 is deliberately not registered with the built-in listener — ending the Reducates Account session
-is not an account-status change, so the `raccount_accounts` row is left untouched; see
+is not an account-status change, so the `reducates_account_accounts` row is left untouched; see
 [Back-channel logout](#back-channel-logout-usersigned_out) below. Combined with
 `middleware.enforce_status => true`, this is what turns a server-side suspension into an
 immediate local logout — see [security.md](security.md#session--token-lifetime).
@@ -157,8 +157,8 @@ leaves the rest to you. For the `database` session driver:
 namespace App\Listeners;
 
 use Illuminate\Support\Facades\DB;
-use Raccount\Sso\Events\UserSignedOut;
-use Raccount\Sso\Models\RaccountAccount;
+use ReducatesAccount\Sso\Events\UserSignedOut;
+use ReducatesAccount\Sso\Models\LinkedAccount;
 
 final class EndLocalSessionsOnSsoSignOut
 {
@@ -170,7 +170,7 @@ final class EndLocalSessionsOnSsoSignOut
             return;
         }
 
-        $account = RaccountAccount::query()->where('raccount_sub', $sub)->first();
+        $account = LinkedAccount::query()->where('reducates_account_sub', $sub)->first();
 
         if ($account === null) {
             return; // unknown subject — nothing to end
@@ -196,7 +196,7 @@ tokens plus `middleware.enforce_status` instead.
 
 namespace App\Listeners;
 
-use Raccount\Sso\Events\UserSuspended;
+use ReducatesAccount\Sso\Events\UserSuspended;
 
 final class RevokeSuspendedUserSessions
 {
@@ -218,7 +218,7 @@ final class RevokeSuspendedUserSessions
 Register it in `app/Providers/AppServiceProvider.php`:
 
 ```php
-use Raccount\Sso\Events\UserSuspended;
+use ReducatesAccount\Sso\Events\UserSuspended;
 use App\Listeners\RevokeSuspendedUserSessions;
 
 public function boot(): void
@@ -239,8 +239,8 @@ Rotate the webhook secret without dropping deliveries:
 2. In your environment, set the new secret as the primary and demote the current one:
 
 ```env
-RACCOUNT_SSO_WEBHOOK_SECRET=whsec_new...
-RACCOUNT_SSO_WEBHOOK_SECRET_PREVIOUS=whsec_old...
+REDUCATES_ACCOUNT_SSO_WEBHOOK_SECRET=whsec_new...
+REDUCATES_ACCOUNT_SSO_WEBHOOK_SECRET_PREVIOUS=whsec_old...
 ```
 
    The verifier accepts a signature from **either** secret, so in-flight deliveries signed with the
@@ -260,7 +260,7 @@ them on a schedule:
 // routes/console.php
 use Illuminate\Support\Facades\Schedule;
 
-Schedule::command('raccount:prune-webhooks --days=30')->daily();
+Schedule::command('reducates-account:prune-webhooks --days=30')->daily();
 ```
 
 `--days` defaults to `30`. Rows are pruned by `received_at`, regardless of `processed_at` — a

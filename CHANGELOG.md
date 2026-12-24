@@ -5,6 +5,25 @@ All notable changes to `reducates-account/sdk` (formerly `raccount/laravel-sso`)
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-23
+
+### Added
+
+- App launcher: the `<x-reducates-account::launcher />` Blade component and the `ReducatesAccount\Sso\Contracts\LauncherAccess` contract deciding who is listed for your application.
+- `GET /{prefix}/launcher` (`reducates-account.launcher`), the element's same-origin source, and `POST /{prefix}/launcher/access` (`reducates-account.launcher.access`), the signed access probe from Reducates Account.
+- `ReducatesAccount::launcher($sub)` calling `POST /oauth/launcher` with one attempt and a 5 second timeout.
+- `launcher` config key (`enabled`, `access`, `middleware`, `access_middleware`, `script_path`) and `server.launcher_path`.
+
+Upgrading: the two routes are registered by default. Until `launcher.access` is set, the access probe denies everyone, so the application is not listed. Re-run `php artisan route:cache` if you cache routes. The launcher requires a Reducates Account server that provides `/oauth/launcher`.
+
+### Changed
+
+- **Breaking:** every `raccount` name is now `reducates-account`, with no aliases for the old names. This covers the namespace, classes, config file, routes, commands, views, cookies, tables, and columns. See the rename table in [docs/upgrading.md](docs/upgrading.md).
+
+### Removed
+
+- **Breaking:** the `RACCOUNT_SSO_*` environment fallbacks, the `/raccount/*` routes, and support for `X-RAccount-*` webhook headers.
+
 ## [Unreleased]
 
 ### Added

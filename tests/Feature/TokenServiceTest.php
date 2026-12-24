@@ -1,12 +1,12 @@
 <?php
 
 use Illuminate\Support\Facades\Http;
-use Raccount\Sso\Client\Dto\TokenPair;
-use Raccount\Sso\Client\Dto\UserInfo;
-use Raccount\Sso\Exceptions\InvalidGrant;
-use Raccount\Sso\Models\RaccountAccount;
-use Raccount\Sso\Tests\Fixtures\User;
-use Raccount\Sso\Tokens\TokenService;
+use ReducatesAccount\Sso\Client\Dto\TokenPair;
+use ReducatesAccount\Sso\Client\Dto\UserInfo;
+use ReducatesAccount\Sso\Exceptions\InvalidGrant;
+use ReducatesAccount\Sso\Models\LinkedAccount;
+use ReducatesAccount\Sso\Tests\Fixtures\User;
+use ReducatesAccount\Sso\Tokens\TokenService;
 
 function tokenPair(string $access = 'at', string $refresh = 'rt'): TokenPair
 {
@@ -32,7 +32,7 @@ it('stores tokens for a user with snapshot and expiry', function (): void {
         ->and($account->refresh_token)->toBe('rt')
         ->and($account->access_expires_at)->not->toBeNull()
         ->and($account->scopes)->toBe(['profile', 'email'])
-        ->and($account->status)->toBe(RaccountAccount::STATUS_ACTIVE)
+        ->and($account->status)->toBe(LinkedAccount::STATUS_ACTIVE)
         ->and($account->last_login_at)->not->toBeNull()
         ->and($account->user_id)->toBe($user->id);
 });
