@@ -1,5 +1,9 @@
 # reducates-account/sdk
 
+Laravel client SDK for [Reducates Account](https://github.com/ripyanr/reducates-account)
+(`account.reducates.com`). Node and Next.js applications should use
+[`@reducates-account/sdk`](https://github.com/ripyanr/reducates-account-sdk).
+
 See [the upgrade and release guide](docs/upgrading.md) for the package-name migration.
 
 [![run-tests](https://github.com/ripyanr/reducates-account-sdk-laravel/actions/workflows/run-tests.yml/badge.svg)](https://github.com/ripyanr/reducates-account-sdk-laravel/actions/workflows/run-tests.yml)
@@ -161,6 +165,7 @@ With a Content Security Policy, allow the Reducates Account origin in `script-sr
 
 ## Documentation
 
+- [Documentation index](docs/README.md)
 - [Installation](docs/installation.md)
 - [Configuration reference](docs/configuration.md)
 - [Login/logout flow](docs/login-flow.md)
@@ -179,3 +184,5 @@ tab → **Report a vulnerability**, i.e. [GitHub private security advisories](ht
 ## License
 
 The MIT License (MIT). See [LICENSE](LICENSE) for more information.
+This client library is MIT-licensed. The Reducates Account identity server
+and the other Reducates product repositories are proprietary.
