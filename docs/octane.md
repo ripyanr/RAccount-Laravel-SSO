@@ -47,7 +47,7 @@ cleanly.
    `reducates-account.active` middleware (`EnsureReducatesAccountActive`) logs the user out, invalidates the
    session, and regenerates the CSRF token when it rejects a request — all of which require a
    session store. If you attach it to a route without session middleware, it cannot do any of
-   that. The usual arrangement (append it to the `web` group, after the session middleware)
+   that and only answers `401`. The usual arrangement (append it to the `web` group, after the session middleware)
    satisfies this by construction. The package's own flow routes already run in `web`.
 
 2. **Use a shared session and cache store.** This is standard Octane advice, restated because

@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `SECURITY.md` and `docs/README.md`. README and CONTRIBUTING now point at this repository and the Reducates Account identity server. The package remains MIT-licensed.
 
+### Fixed
+
+- `reducates-account.active` answers `401` instead of crashing with a 500 when it rejects a request without a session, such as an API route outside the `web` group.
+
 ## [0.6.0] - 2026-12-23
 
 ### Added

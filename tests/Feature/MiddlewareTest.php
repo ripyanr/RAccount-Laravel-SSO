@@ -49,6 +49,22 @@ it('logs out users whose reducates-account account is not active', function (): 
     $this->actingAs($user)->get('/protected')->assertRedirect(route('reducates-account.error'));
 });
 
+it('rejects stateless requests with a non-active account instead of failing on the missing session', function (): void {
+    config()->set('reducates-account-sso.middleware.enforce_status', true);
+
+    Route::get('/api/protected', fn () => 'ok')->middleware('reducates-account.active')->name('api.protected');
+
+    $user = User::create(['name' => 'Budi', 'email' => 'budi@example.com']);
+    LinkedAccount::query()->create([
+        'reducates_account_sub' => '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0',
+        'user_type' => LinkedAccount::morphTypeFor($user),
+        'user_id' => $user->id,
+        'status' => LinkedAccount::STATUS_DELETED,
+    ]);
+
+    $this->actingAs($user)->get('/api/protected')->assertStatus(401);
+});
+
 it('does not enforce status when disabled', function (): void {
     $user = User::create(['name' => 'Budi', 'email' => 'budi@example.com']);
     LinkedAccount::query()->create([
